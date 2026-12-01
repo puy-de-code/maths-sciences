@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Probabilités conditionnelles</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card-bg: #ffffff; --text: #1c2330; --text-muted: #5a6270;
+    --accent: #1d6fa5; --accent-dark: #164f77;
+    --correct: #1e8e5a; --correct-bg: #e3f6ec; --wrong: #c0392b; --wrong-bg: #fbeaea;
+    --border: #e0e4ec; --option-bg: #f8f9fc; --option-hover: #eaf1f8; --progress-track: #e2e7f0;
+    --lv1: #1e8e5a; --lv2: #c27c0e; --lv3: #b23a6e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161f; --card-bg: #1d2030; --text: #eef1f7; --text-muted: #a2a8b8;
+      --accent: #4f9fd8; --accent-dark: #3a7fb0;
+      --correct: #4fd18f; --correct-bg: #163326; --wrong: #f2786b; --wrong-bg: #3a1c1c;
+      --border: #2c3042; --option-bg: #262a3c; --option-hover: #2f3448; --progress-track: #2c3042;
+      --lv1: #4fd18f; --lv2: #f0b44c; --lv3: #e57aa8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161f; --card-bg: #1d2030; --text: #eef1f7; --text-muted: #a2a8b8;
+    --accent: #4f9fd8; --accent-dark: #3a7fb0;
+    --correct: #4fd18f; --correct-bg: #163326; --wrong: #f2786b; --wrong-bg: #3a1c1c;
+    --border: #2c3042; --option-bg: #262a3c; --option-hover: #2f3448; --progress-track: #2c3042;
+    --lv1: #4fd18f; --lv2: #f0b44c; --lv3: #e57aa8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    display: flex; justify-content: center; padding: 24px 14px 60px; min-height: 100vh;
+  }
+  .wrap { width: 100%; max-width: 640px; }
+  .back-link { display: inline-block; margin-bottom: 10px; color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+  .back-link:hover { text-decoration: underline; }
+  header { text-align: center; margin-bottom: 16px; }
+  header h1 { font-size: clamp(1.3rem, 5vw, 1.7rem); margin: 0 0 4px; color: var(--accent-dark); }
+  header p { margin: 0; color: var(--text-muted); font-size: 0.92rem; }
+  sup, sub { font-size: 0.72em; line-height: 0; }
+
+  .intro { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; font-size: 0.92rem; line-height: 1.5; }
+  .intro summary { cursor: pointer; font-weight: 700; color: var(--accent-dark); }
+  .intro p { margin: 8px 0 0; }
+  .intro ul { margin: 8px 0 0; padding-left: 1.2rem; }
+  .intro li { margin-bottom: 4px; }
+  .intro .hint { color: var(--text-muted); font-size: 0.86rem; }
+
+  .aid-btn { width: 100%; padding: 11px; border-radius: 10px; border: 1px dashed var(--border); background: var(--option-bg); color: var(--text-muted); font-size: 0.92rem; font-weight: 600; margin-bottom: 4px; cursor: not-allowed; }
+  .aid-btn.on { border: 1px solid var(--accent); color: var(--accent); cursor: pointer; background: color-mix(in srgb, var(--accent) 10%, var(--card-bg)); }
+  .aid-btn.on:hover { background: color-mix(in srgb, var(--accent) 18%, var(--card-bg)); }
+
+  .progress-track { width: 100%; height: 8px; border-radius: 999px; background: var(--progress-track); overflow: hidden; margin: 14px 0 6px; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width .3s ease; }
+  .progress-label { text-align: right; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px; }
+
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 22px 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pill { display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; }
+  .pill.num { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .pill.lv1 { color: var(--lv1); background: color-mix(in srgb, var(--lv1) 14%, transparent); }
+  .pill.lv2 { color: var(--lv2); background: color-mix(in srgb, var(--lv2) 16%, transparent); }
+  .pill.lv3 { color: var(--lv3); background: color-mix(in srgb, var(--lv3) 14%, transparent); }
+  .ctx { font-size: 0.9rem; line-height: 1.5; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; background: color-mix(in srgb, var(--lv3) 9%, var(--card-bg)); border-left: 4px solid var(--lv3); }
+  .question { font-size: 1.06rem; line-height: 1.45; margin: 0 0 18px; font-weight: 600; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option { text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--option-bg); color: var(--text); font-size: 0.98rem; cursor: pointer; transition: background .15s ease, border-color .15s ease; display: flex; gap: 10px; align-items: baseline; }
+  .option .lt { font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+  .option:hover:not(:disabled) { background: var(--option-hover); border-color: var(--accent); }
+  .option:disabled { cursor: default; }
+  .option.correct { background: var(--correct-bg); border-color: var(--correct); color: var(--correct); font-weight: 600; }
+  .option.wrong { background: var(--wrong-bg); border-color: var(--wrong); color: var(--wrong); font-weight: 600; }
+  .option.correct .lt, .option.wrong .lt { color: inherit; }
+  .explanation { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--option-bg); border-left: 4px solid var(--accent); font-size: 0.92rem; line-height: 1.5; color: var(--text-muted); }
+  .explanation b { color: var(--text); }
+  .nav-btn, .restart-btn { margin-top: 20px; width: 100%; padding: 13px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .nav-btn:hover, .restart-btn:hover { background: var(--accent-dark); }
+
+  .result-card { text-align: center; }
+  .result-score { font-size: 2.6rem; font-weight: 800; color: var(--accent); margin: 6px 0 2px; }
+  .result-msg { font-size: 1rem; color: var(--text-muted); margin-bottom: 14px; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 6px; }
+  .lvbox { border-radius: 10px; padding: 8px 4px; background: var(--option-bg); font-size: 0.8rem; color: var(--text-muted); }
+  .lvbox b { display: block; font-size: 1.15rem; }
+  .lvbox.l1 b { color: var(--lv1); } .lvbox.l2 b { color: var(--lv2); } .lvbox.l3 b { color: var(--lv3); }
+  .result-list { text-align: left; display: flex; flex-direction: column; gap: 8px; margin: 18px 0; }
+  .result-row { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--option-bg); font-size: 0.86rem; line-height: 1.4; }
+  .result-row .mark { font-weight: 800; flex-shrink: 0; }
+  .result-row.ok .mark { color: var(--correct); }
+  .result-row.ko .mark { color: var(--wrong); }
+
+  .modal { position: fixed; inset: 0; background: rgba(10,14,22,0.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 10; }
+  .modal.show { display: flex; }
+  .modal-box { background: var(--card-bg); border-radius: 16px; max-width: 520px; width: 100%; max-height: 92vh; overflow: auto; padding: 18px 18px 14px; border: 1px solid var(--border); }
+  .modal-box h2 { font-size: 1.05rem; margin: 0 0 6px; color: var(--accent-dark); }
+  .modal-box h3 { font-size: 0.92rem; margin: 14px 0 6px; color: var(--text-muted); }
+  .tr-lines line { stroke: var(--text-muted); stroke-width: 1.6; }
+  .tr-w text { fill: var(--accent); font-size: 13px; font-weight: 700; }
+  .tr-n text { fill: var(--text); font-size: 15px; font-weight: 700; }
+  .tr-n circle { fill: var(--text); }
+  .tr-p text { fill: var(--text-muted); font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
+  .carnot { width: 100%; border-collapse: collapse; font-size: 0.95rem; text-align: center; }
+  .carnot th, .carnot td { border: 1px solid var(--border); padding: 8px 4px; }
+  .carnot th { background: var(--option-bg); }
+  .carnot th small { font-weight: 400; color: var(--text-muted); }
+  .carnot td { font-family: ui-monospace, Menlo, monospace; }
+  .carnot td.tot { font-weight: 700; color: var(--accent); }
+  .close-btn { margin-top: 14px; width: 100%; padding: 11px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+  footer { text-align: center; color: var(--text-muted); font-size: 0.78rem; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="back-link">← Retour aux quiz</a>
+  <header>
+    <h1>🎲 Probabilités conditionnelles</h1>
+    <p>Mathématiques · BTS 2e année · 25 questions · calculatrice autorisée</p>
+  </header>
+
+  <details class="intro" open>
+    <summary>La situation</summary>
+    <p>Un atelier de maintenance d'engins agricoles achète ses <strong>capteurs de pression d'huile</strong> à deux fournisseurs. Le fournisseur A livre <strong>60 %</strong> des capteurs, et le fournisseur B les <strong>40 %</strong> restants. <strong>3 %</strong> des capteurs de A sont défectueux, contre <strong>8 %</strong> des capteurs de B.</p><p>On choisit un capteur au hasard dans le stock. On note A : « le capteur vient de A », B : « le capteur vient de B » et D : « le capteur est défectueux ».</p><p class="hint">✏️ Construis l'arbre pondéré et le tableau de Carnot au brouillon au fil des questions. Après la question 13, le bouton « Arbre et tableau » te permet de les consulter jusqu'à la fin.</p>
+  </details>
+
+  <button class="aid-btn" id="aidBtn" hidden disabled>🔒 Arbre et tableau — disponibles après la question 13</button>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel"></div>
+  <div class="card" id="quizCard"></div>
+  <footer>Score enregistré uniquement le temps de la session</footer>
+</div>
+
+<div class="modal" id="aidModal" role="dialog" aria-modal="true" aria-labelledby="aidTitle">
+  <div class="modal-box">
+    <h2 id="aidTitle">Arbre pondéré et tableau de Carnot</h2>
+    <h3>Arbre pondéré</h3>
+    
+<svg viewBox="0 0 360 230" width="100%" role="img" aria-label="Arbre pondéré">
+  <g class="tr-lines">
+    <line x1="22" y1="115" x2="112" y2="60"/><line x1="22" y1="115" x2="112" y2="170"/>
+    <line x1="128" y1="60" x2="218" y2="28"/><line x1="128" y1="60" x2="218" y2="92"/>
+    <line x1="128" y1="170" x2="218" y2="138"/><line x1="128" y1="170" x2="218" y2="202"/>
+  </g>
+  <g class="tr-w">
+    <text x="52" y="76">0,6</text><text x="52" y="164">0,4</text>
+    <text x="160" y="34">0,03</text><text x="160" y="94">0,97</text>
+    <text x="160" y="144">0,08</text><text x="160" y="204">0,92</text>
+  </g>
+  <g class="tr-n">
+    <circle cx="18" cy="115" r="4"/>
+    <text x="120" y="65">A</text><text x="120" y="175">B</text>
+    <text x="226" y="33">D</text><text x="226" y="97">D̄</text>
+    <text x="226" y="143">D</text><text x="226" y="207">D̄</text>
+  </g>
+  <g class="tr-p">
+    <text x="252" y="33">0,018</text><text x="252" y="97">0,582</text>
+    <text x="252" y="143">0,032</text><text x="252" y="207">0,368</text>
+  </g>
+</svg>
+    <h3>Tableau de Carnot (probabilités)</h3>
+    
+<table class="carnot">
+  <tr><th></th><th>D<br><small>défectueux</small></th><th>D̄<br><small>bon état</small></th><th>Total</th></tr>
+  <tr><th>A</th><td>0,018</td><td>0,582</td><td class="tot">0,6</td></tr>
+  <tr><th>B</th><td>0,032</td><td>0,368</td><td class="tot">0,4</td></tr>
+  <tr><th>Total</th><td class="tot">0,05</td><td class="tot">0,95</td><td class="tot">1</td></tr>
+</table>
+    <button class="close-btn" id="aidClose">Fermer</button>
+  </div>
+</div>
+
+<script>
+const HAS_AID = true;
+const AID_AFTER = 13;
+const questions = [
+ {
+  "q": "Que vaut P(A) ?",
+  "o": [
+   "0,03",
+   "0,4",
+   "0,6",
+   "0,08"
+  ],
+  "c": 2,
+  "e": "Le fournisseur A livre 60 % des capteurs."
+ },
+ {
+  "q": "Que vaut P(B) ?",
+  "o": [
+   "0,4",
+   "0,6",
+   "0,92",
+   "0,08"
+  ],
+  "c": 0,
+  "e": "B est l'événement contraire de A : P(B) = 1 − 0,6 = 0,4."
+ },
+ {
+  "q": "Que signifie P<sub>A</sub>(D) = 0,03 ?",
+  "o": [
+   "3 % des capteurs sont défectueux et viennent de A",
+   "3 % des capteurs défectueux viennent de A",
+   "parmi les capteurs du fournisseur A, 3 % sont défectueux",
+   "3 % des capteurs viennent de A"
+  ],
+  "c": 2,
+  "e": "P<sub>A</sub>(D) se lit « probabilité de D sachant A » : on se place uniquement parmi les capteurs de A."
+ },
+ {
+  "q": "Dans l'arbre, quelle probabilité porte la branche qui va de A vers « non défectueux » ?",
+  "o": [
+   "0,03",
+   "0,97",
+   "0,6",
+   "0,92"
+  ],
+  "c": 1,
+  "e": "Les branches qui partent d'un même nœud ont une somme égale à 1 : 1 − 0,03 = 0,97."
+ },
+ {
+  "q": "Quelle est la probabilité qu'un capteur du fournisseur B soit en bon état ?",
+  "o": [
+   "0,08",
+   "0,4",
+   "0,92",
+   "0,97"
+  ],
+  "c": 2,
+  "e": "1 − 0,08 = 0,92."
+ },
+ {
+  "q": "Dans un arbre pondéré, que vaut la somme des probabilités des branches qui partent d'un même nœud ?",
+  "o": [
+   "0",
+   "0,5",
+   "1",
+   "cela dépend de l'arbre"
+  ],
+  "c": 2,
+  "e": "C'est toujours 1 : les branches couvrent toutes les possibilités."
+ },
+ {
+  "q": "Dans le tableau de Carnot, que vaut la case du total général, en bas à droite ?",
+  "o": [
+   "0",
+   "1",
+   "100",
+   "P(D)"
+  ],
+  "c": 1,
+  "e": "Le tableau contient des probabilités : leur total général vaut 1."
+ },
+ {
+  "q": "Quelle est la probabilité qu'un capteur vienne de A et soit défectueux, P(A ∩ D) ?",
+  "o": [
+   "0,018",
+   "0,03",
+   "0,63",
+   "0,6"
+  ],
+  "c": 0,
+  "e": "On multiplie le long du chemin de l'arbre : 0,6 × 0,03 = 0,018."
+ },
+ {
+  "q": "Que vaut P(B ∩ D) ?",
+  "o": [
+   "0,08",
+   "0,032",
+   "0,32",
+   "0,48"
+  ],
+  "c": 1,
+  "e": "0,4 × 0,08 = 0,032."
+ },
+ {
+  "q": "Quelle est la probabilité qu'un capteur pris au hasard soit défectueux, P(D) ?",
+  "o": [
+   "0,11",
+   "0,05",
+   "0,055",
+   "0,032"
+  ],
+  "c": 1,
+  "e": "Avec la formule des probabilités totales, P(D) = 0,018 + 0,032 = 0,05."
+ },
+ {
+  "q": "Dans le tableau de Carnot, que contient la case « A et non défectueux » ?",
+  "o": [
+   "0,97",
+   "0,582",
+   "0,6",
+   "0,018"
+  ],
+  "c": 1,
+  "e": "0,6 × 0,97 = 0,582, ou bien 0,6 − 0,018."
+ },
+ {
+  "q": "Et la case « B et non défectueux » ?",
+  "o": [
+   "0,368",
+   "0,92",
+   "0,4",
+   "0,032"
+  ],
+  "c": 0,
+  "e": "0,4 × 0,92 = 0,368."
+ },
+ {
+  "q": "Que vaut le total de la colonne « non défectueux » ?",
+  "o": [
+   "0,05",
+   "0,9",
+   "0,95",
+   "1,89"
+  ],
+  "c": 2,
+  "e": "0,582 + 0,368 = 0,95, ce qui vaut bien 1 − P(D). L'arbre et le tableau sont maintenant complets : le bouton « Arbre et tableau » est débloqué."
+ },
+ {
+  "q": "L'atelier commande un lot de 2000 capteurs avec la même répartition. Combien de capteurs défectueux peut-il prévoir ?",
+  "o": [
+   "60",
+   "100",
+   "160",
+   "220"
+  ],
+  "c": 1,
+  "e": "2000 × 0,05 = 100 capteurs."
+ },
+ {
+  "q": "Laquelle de ces égalités se lit directement sur le tableau de Carnot ?",
+  "o": [
+   "P(D) = P(A ∩ D) + P(B ∩ D)",
+   "P(D) = P(A) × P(B)",
+   "P(D) = P<sub>A</sub>(D) + P<sub>B</sub>(D)",
+   "P(D) = 1"
+  ],
+  "c": 0,
+  "e": "Le total d'une colonne est la somme de ses cases. Attention : additionner P<sub>A</sub>(D) et P<sub>B</sub>(D) donne 0,11, ce qui est faux."
+ },
+ {
+  "q": "Les événements A et D sont-ils indépendants ?",
+  "o": [
+   "oui, car P(A) = 0,6",
+   "non, car P<sub>A</sub>(D) = 0,03 alors que P(D) = 0,05",
+   "oui, car P(D) est petit",
+   "on ne peut pas savoir"
+  ],
+  "c": 1,
+  "e": "S'ils étaient indépendants, on aurait P<sub>A</sub>(D) = P(D). Ici, l'origine du capteur change le risque de défaut."
+ },
+ {
+  "q": "Un capteur est défectueux. Quelle est la probabilité qu'il vienne du fournisseur B, P<sub>D</sub>(B) ?",
+  "o": [
+   "0,08",
+   "0,4",
+   "0,64",
+   "0,032"
+  ],
+  "c": 2,
+  "e": "P<sub>D</sub>(B) = P(B ∩ D) / P(D) = 0,032 / 0,05 = 0,64."
+ },
+ {
+  "q": "Et la probabilité qu'un capteur défectueux vienne du fournisseur A ?",
+  "o": [
+   "0,36",
+   "0,6",
+   "0,03",
+   "0,64"
+  ],
+  "c": 0,
+  "e": "0,018 / 0,05 = 0,36, ou bien 1 − 0,64."
+ },
+ {
+  "q": "Comment interpréter ces deux résultats ?",
+  "o": [
+   "B livre la majorité des capteurs",
+   "B ne livre que 40 % des capteurs mais cause 64 % des défauts",
+   "A est le fournisseur le moins fiable",
+   "les défauts se répartissent comme les livraisons"
+  ],
+  "c": 1,
+  "e": "Le conditionnement s'est inversé : on part du défaut pour remonter à son origine. B est surreprésenté parmi les défauts."
+ },
+ {
+  "q": "Un capteur est en bon état. Quelle est la probabilité qu'il vienne du fournisseur A ?",
+  "o": [
+   "0,6",
+   "environ 0,613",
+   "0,582",
+   "0,97"
+  ],
+  "c": 1,
+  "e": "P(A ∩ non D) / P(non D) = 0,582 / 0,95 ≈ 0,613."
+ },
+ {
+  "q": "Le chef d'atelier veut ramener le taux global de défauts à 4 % en changeant la part x des capteurs commandés chez A. Avec le solveur, quelle valeur de x faut-il choisir ?",
+  "o": [
+   "0,7",
+   "0,75",
+   "0,8",
+   "0,9"
+  ],
+  "c": 2,
+  "e": "On résout 0,03x + 0,08(1 − x) = 0,04, et on trouve x = 0,8 : 80 % des capteurs doivent venir de A."
+ },
+ {
+  "q": "Avec cette nouvelle répartition, 80 % chez A et 20 % chez B, que devient la probabilité qu'un capteur défectueux vienne de B ?",
+  "o": [
+   "0,2",
+   "0,4",
+   "0,64",
+   "0,8"
+  ],
+  "c": 1,
+  "e": "0,2 × 0,08 / 0,04 = 0,4. B ne cause plus que 40 % des défauts."
+ },
+ {
+  "q": "On garde la répartition 60 % / 40 %, mais B améliore sa qualité. Quel taux de défaut doit-il atteindre pour que le taux global descende à 3 % ?",
+  "o": [
+   "1 %",
+   "3 %",
+   "5 %",
+   "8 %"
+  ],
+  "c": 1,
+  "e": "0,018 + 0,4r = 0,03 donne r = 0,03 : B doit être aussi fiable que A."
+ },
+ {
+  "q": "Quelle est la probabilité que le banc déclenche une alarme sur un capteur pris au hasard ?",
+  "o": [
+   "0,05",
+   "0,0475",
+   "0,0665",
+   "0,97"
+  ],
+  "c": 2,
+  "e": "P(alarme) = 0,05 × 0,95 + 0,95 × 0,02 = 0,0475 + 0,019 = 0,0665.",
+  "ctx": "Renversement final. L'atelier installe un banc de test à l'entrée du stock, avec la répartition d'origine (60 % / 40 %). Le banc déclenche une alarme pour 95 % des capteurs défectueux. Il se trompe aussi sur 2 % des capteurs en bon état, qui déclenchent une fausse alarme."
+ },
+ {
+  "q": "Le banc sonne. Quelle est la probabilité que le capteur soit vraiment défectueux ?",
+  "o": [
+   "0,95",
+   "environ 0,71",
+   "0,05",
+   "0,98"
+  ],
+  "c": 1,
+  "e": "P<sub>alarme</sub>(D) = 0,0475 / 0,0665 ≈ 0,71. Le banc détecte pourtant 95 % des défauts, mais près de 3 alarmes sur 10 sont fausses, parce que les capteurs en bon état sont très nombreux. C'est la probabilité cachée de la situation : il faut retourner le conditionnement pour la découvrir.",
+  "ctx": "Renversement final. Le banc déclenche une alarme pour 95 % des capteurs défectueux, et une fausse alarme pour 2 % des capteurs en bon état."
+ }
+];
+
+const LEVELS = [
+  { name: "Facile", cls: "lv1", from: 0, to: 8 },
+  { name: "Moyen", cls: "lv2", from: 8, to: 16 },
+  { name: "Difficile", cls: "lv3", from: 16, to: 25 }
+];
+const levelOf = i => LEVELS.find(l => i >= l.from && i < l.to);
+const LETTERS = "ABCD";
+
+let current = 0;
+let answers = [];
+let aidUnlocked = false;
+
+const card = document.getElementById('quizCard');
+const aidBtn = document.getElementById('aidBtn');
+const modal = document.getElementById('aidModal');
+
+if (HAS_AID) aidBtn.hidden = false;
+
+function unlockAid() {
+  if (!HAS_AID || aidUnlocked) return;
+  aidUnlocked = true;
+  aidBtn.disabled = false;
+  aidBtn.classList.add('on');
+  aidBtn.textContent = "🌳 Voir l'arbre et le tableau de Carnot";
+}
+aidBtn.addEventListener('click', () => { if (aidUnlocked) modal.classList.add('show'); });
+document.getElementById('aidClose').addEventListener('click', () => modal.classList.remove('show'));
+modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('show'); });
+
+function updateProgress() {
+  const done = answers.length;
+  document.getElementById('progressFill').style.width = (done / questions.length * 100) + '%';
+  document.getElementById('progressLabel').textContent = done + ' / ' + questions.length + ' répondue' + (done > 1 ? 's' : '');
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const lv = levelOf(current);
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="pills">
+      <span class="pill num">Question ${current + 1} / ${questions.length}</span>
+      <span class="pill ${lv.cls}">${lv.name}</span>
+    </div>
+    ${q.ctx ? `<div class="ctx">${q.ctx}</div>` : ''}
+    <p class="question">${q.q}</p>
+    <div class="options">
+      ${q.o.map((o, i) => `<button class="option" data-i="${i}"><span class="lt">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
+    </div>
+    <div id="after"></div>`;
+  card.querySelectorAll('.option').forEach(b => b.addEventListener('click', () => selectAnswer(+b.dataset.i)));
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectAnswer(i) {
+  const q = questions[current];
+  const ok = i === q.c;
+  answers.push({ chosen: i, ok });
+  card.querySelectorAll('.option').forEach((b, j) => {
+    b.disabled = true;
+    if (j === q.c) b.classList.add('correct');
+    else if (j === i) b.classList.add('wrong');
+  });
+  const last = current === questions.length - 1;
+  document.getElementById('after').innerHTML = `
+    <div class="explanation"><b>${ok ? '✅ Bonne réponse !' : '❌ La bonne réponse était ' + LETTERS[q.c] + '.'}</b> ${q.e}</div>
+    <button class="nav-btn" id="nextBtn">${last ? 'Voir mon résultat' : 'Question suivante →'}</button>`;
+  if (current + 1 >= AID_AFTER) unlockAid();
+  updateProgress();
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    current++;
+    if (current < questions.length) renderQuestion(); else renderResult();
+  });
+}
+
+function renderResult() {
+  const score = answers.filter(a => a.ok).length;
+  const pct = score / questions.length;
+  const msg = pct >= 0.85 ? "Excellent travail, tu maîtrises le sujet !"
+            : pct >= 0.65 ? "Bon travail ! Relis les explications des questions manquées."
+            : pct >= 0.4 ? "Des bases solides, mais il reste des points à revoir."
+            : "Reprends le cours et refais le quiz : tu vas progresser !";
+  card.className = 'card result-card';
+  card.innerHTML = `
+    <h2 style="margin:0">Résultat</h2>
+    <div class="result-score">${score} / ${questions.length}</div>
+    <div class="result-msg">${msg}</div>
+    <div class="levels">
+      ${LEVELS.map((l, k) => {
+        const s = answers.slice(l.from, l.to).filter(a => a.ok).length;
+        return `<div class="lvbox l${k + 1}"><b>${s} / ${l.to - l.from}</b>${l.name}</div>`;
+      }).join('')}
+    </div>
+    <div class="result-list">
+      ${questions.map((q, i) => `<div class="result-row ${answers[i].ok ? 'ok' : 'ko'}"><span class="mark">${answers[i].ok ? '✓' : '✗'}</span><span><b>Q${i + 1}.</b> ${q.q}</span></div>`).join('')}
+    </div>
+    <button class="restart-btn" id="restartBtn">Recommencer le quiz</button>`;
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    current = 0; answers = [];
+    if (HAS_AID) {
+      aidUnlocked = false;
+      aidBtn.disabled = true;
+      aidBtn.classList.remove('on');
+      aidBtn.textContent = "🔒 Arbre et tableau — disponibles après la question 13";
+    }
+    renderQuestion();
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderQuestion();
+</script>
+</body>
+</html>

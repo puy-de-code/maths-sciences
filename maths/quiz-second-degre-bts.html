@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Fonctions du second degré</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card-bg: #ffffff; --text: #1c2330; --text-muted: #5a6270;
+    --accent: #1d6fa5; --accent-dark: #164f77;
+    --correct: #1e8e5a; --correct-bg: #e3f6ec; --wrong: #c0392b; --wrong-bg: #fbeaea;
+    --border: #e0e4ec; --option-bg: #f8f9fc; --option-hover: #eaf1f8; --progress-track: #e2e7f0;
+    --lv1: #1e8e5a; --lv2: #c27c0e; --lv3: #b23a6e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161f; --card-bg: #1d2030; --text: #eef1f7; --text-muted: #a2a8b8;
+      --accent: #4f9fd8; --accent-dark: #3a7fb0;
+      --correct: #4fd18f; --correct-bg: #163326; --wrong: #f2786b; --wrong-bg: #3a1c1c;
+      --border: #2c3042; --option-bg: #262a3c; --option-hover: #2f3448; --progress-track: #2c3042;
+      --lv1: #4fd18f; --lv2: #f0b44c; --lv3: #e57aa8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161f; --card-bg: #1d2030; --text: #eef1f7; --text-muted: #a2a8b8;
+    --accent: #4f9fd8; --accent-dark: #3a7fb0;
+    --correct: #4fd18f; --correct-bg: #163326; --wrong: #f2786b; --wrong-bg: #3a1c1c;
+    --border: #2c3042; --option-bg: #262a3c; --option-hover: #2f3448; --progress-track: #2c3042;
+    --lv1: #4fd18f; --lv2: #f0b44c; --lv3: #e57aa8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    display: flex; justify-content: center; padding: 24px 14px 60px; min-height: 100vh;
+  }
+  .wrap { width: 100%; max-width: 640px; }
+  .back-link { display: inline-block; margin-bottom: 10px; color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+  .back-link:hover { text-decoration: underline; }
+  header { text-align: center; margin-bottom: 16px; }
+  header h1 { font-size: clamp(1.3rem, 5vw, 1.7rem); margin: 0 0 4px; color: var(--accent-dark); }
+  header p { margin: 0; color: var(--text-muted); font-size: 0.92rem; }
+  sup, sub { font-size: 0.72em; line-height: 0; }
+
+  .intro { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; font-size: 0.92rem; line-height: 1.5; }
+  .intro summary { cursor: pointer; font-weight: 700; color: var(--accent-dark); }
+  .intro p { margin: 8px 0 0; }
+  .intro ul { margin: 8px 0 0; padding-left: 1.2rem; }
+  .intro li { margin-bottom: 4px; }
+  .intro .hint { color: var(--text-muted); font-size: 0.86rem; }
+
+  .aid-btn { width: 100%; padding: 11px; border-radius: 10px; border: 1px dashed var(--border); background: var(--option-bg); color: var(--text-muted); font-size: 0.92rem; font-weight: 600; margin-bottom: 4px; cursor: not-allowed; }
+  .aid-btn.on { border: 1px solid var(--accent); color: var(--accent); cursor: pointer; background: color-mix(in srgb, var(--accent) 10%, var(--card-bg)); }
+  .aid-btn.on:hover { background: color-mix(in srgb, var(--accent) 18%, var(--card-bg)); }
+
+  .progress-track { width: 100%; height: 8px; border-radius: 999px; background: var(--progress-track); overflow: hidden; margin: 14px 0 6px; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width .3s ease; }
+  .progress-label { text-align: right; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px; }
+
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 22px 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pill { display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; }
+  .pill.num { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .pill.lv1 { color: var(--lv1); background: color-mix(in srgb, var(--lv1) 14%, transparent); }
+  .pill.lv2 { color: var(--lv2); background: color-mix(in srgb, var(--lv2) 16%, transparent); }
+  .pill.lv3 { color: var(--lv3); background: color-mix(in srgb, var(--lv3) 14%, transparent); }
+  .ctx { font-size: 0.9rem; line-height: 1.5; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; background: color-mix(in srgb, var(--lv3) 9%, var(--card-bg)); border-left: 4px solid var(--lv3); }
+  .question { font-size: 1.06rem; line-height: 1.45; margin: 0 0 18px; font-weight: 600; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option { text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--option-bg); color: var(--text); font-size: 0.98rem; cursor: pointer; transition: background .15s ease, border-color .15s ease; display: flex; gap: 10px; align-items: baseline; }
+  .option .lt { font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+  .option:hover:not(:disabled) { background: var(--option-hover); border-color: var(--accent); }
+  .option:disabled { cursor: default; }
+  .option.correct { background: var(--correct-bg); border-color: var(--correct); color: var(--correct); font-weight: 600; }
+  .option.wrong { background: var(--wrong-bg); border-color: var(--wrong); color: var(--wrong); font-weight: 600; }
+  .option.correct .lt, .option.wrong .lt { color: inherit; }
+  .explanation { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--option-bg); border-left: 4px solid var(--accent); font-size: 0.92rem; line-height: 1.5; color: var(--text-muted); }
+  .explanation b { color: var(--text); }
+  .nav-btn, .restart-btn { margin-top: 20px; width: 100%; padding: 13px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .nav-btn:hover, .restart-btn:hover { background: var(--accent-dark); }
+
+  .result-card { text-align: center; }
+  .result-score { font-size: 2.6rem; font-weight: 800; color: var(--accent); margin: 6px 0 2px; }
+  .result-msg { font-size: 1rem; color: var(--text-muted); margin-bottom: 14px; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 6px; }
+  .lvbox { border-radius: 10px; padding: 8px 4px; background: var(--option-bg); font-size: 0.8rem; color: var(--text-muted); }
+  .lvbox b { display: block; font-size: 1.15rem; }
+  .lvbox.l1 b { color: var(--lv1); } .lvbox.l2 b { color: var(--lv2); } .lvbox.l3 b { color: var(--lv3); }
+  .result-list { text-align: left; display: flex; flex-direction: column; gap: 8px; margin: 18px 0; }
+  .result-row { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--option-bg); font-size: 0.86rem; line-height: 1.4; }
+  .result-row .mark { font-weight: 800; flex-shrink: 0; }
+  .result-row.ok .mark { color: var(--correct); }
+  .result-row.ko .mark { color: var(--wrong); }
+
+  .modal { position: fixed; inset: 0; background: rgba(10,14,22,0.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 10; }
+  .modal.show { display: flex; }
+  .modal-box { background: var(--card-bg); border-radius: 16px; max-width: 520px; width: 100%; max-height: 92vh; overflow: auto; padding: 18px 18px 14px; border: 1px solid var(--border); }
+  .modal-box h2 { font-size: 1.05rem; margin: 0 0 6px; color: var(--accent-dark); }
+  .modal-box h3 { font-size: 0.92rem; margin: 14px 0 6px; color: var(--text-muted); }
+  .tr-lines line { stroke: var(--text-muted); stroke-width: 1.6; }
+  .tr-w text { fill: var(--accent); font-size: 13px; font-weight: 700; }
+  .tr-n text { fill: var(--text); font-size: 15px; font-weight: 700; }
+  .tr-n circle { fill: var(--text); }
+  .tr-p text { fill: var(--text-muted); font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
+  .carnot { width: 100%; border-collapse: collapse; font-size: 0.95rem; text-align: center; }
+  .carnot th, .carnot td { border: 1px solid var(--border); padding: 8px 4px; }
+  .carnot th { background: var(--option-bg); }
+  .carnot th small { font-weight: 400; color: var(--text-muted); }
+  .carnot td { font-family: ui-monospace, Menlo, monospace; }
+  .carnot td.tot { font-weight: 700; color: var(--accent); }
+  .close-btn { margin-top: 14px; width: 100%; padding: 11px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+  footer { text-align: center; color: var(--text-muted); font-size: 0.78rem; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="back-link">← Retour aux quiz</a>
+  <header>
+    <h1>🚜 Fonctions du second degré</h1>
+    <p>Mathématiques · BTS · 25 questions · calculatrice et solveur autorisés</p>
+  </header>
+
+  <details class="intro" open>
+    <summary>La situation</summary>
+    Pelleteuses, tracteurs, génératrices : on lit les courbes et on utilise le solveur, sans discriminant. La difficulté monte par paliers : 8 questions faciles, 8 moyennes, puis 9 difficiles.
+  </details>
+
+  <button class="aid-btn" id="aidBtn" hidden disabled>🔒 Arbre et tableau — disponibles après la question 13</button>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel"></div>
+  <div class="card" id="quizCard"></div>
+  <footer>Score enregistré uniquement le temps de la session</footer>
+</div>
+
+<div class="modal" id="aidModal" role="dialog" aria-modal="true" aria-labelledby="aidTitle">
+  <div class="modal-box">
+    <h2 id="aidTitle">Arbre pondéré et tableau de Carnot</h2>
+    <h3>Arbre pondéré</h3>
+    
+    <h3>Tableau de Carnot (probabilités)</h3>
+    
+    <button class="close-btn" id="aidClose">Fermer</button>
+  </div>
+</div>
+
+<script>
+const HAS_AID = false;
+const AID_AFTER = 13;
+const questions = [
+ {
+  "q": "La hauteur du bras d'une pelleteuse est modélisée par f(t) = −2t² + 8t + 3. Le coefficient a = −2 indique que la parabole est :",
+  "o": [
+   "tournée vers le haut",
+   "tournée vers le bas",
+   "une droite",
+   "impossible à tracer"
+  ],
+  "c": 1,
+  "e": "Quand a &lt; 0, la parabole est tournée vers le bas : la fonction admet un maximum."
+ },
+ {
+  "q": "La hauteur du godet (en m) est h(t) = −0,5t² + 2t + 1, avec t en secondes. Sur l'écran de la calculatrice, le sommet de la courbe est le point (2 ; 3). Quelle est la hauteur maximale du godet ?",
+  "o": [
+   "2 m",
+   "3 m",
+   "1 m",
+   "0,5 m"
+  ],
+  "c": 1,
+  "e": "La hauteur maximale est l'ordonnée du sommet."
+ },
+ {
+  "q": "Avec le même modèle, à quel instant le godet atteint-il sa hauteur maximale ?",
+  "o": [
+   "3 s",
+   "1 s",
+   "2 s",
+   "0 s"
+  ],
+  "c": 2,
+  "e": "L'instant du maximum est l'abscisse du sommet."
+ },
+ {
+  "q": "Toujours avec h(t) = −0,5t² + 2t + 1 : à quelle hauteur le godet se trouve-t-il au départ, à t = 0 ?",
+  "o": [
+   "0 m",
+   "1 m",
+   "2 m",
+   "3 m"
+  ],
+  "c": 1,
+  "e": "h(0) = 1 : c'est le terme constant c."
+ },
+ {
+  "q": "La distance de freinage d'un tracteur (en m) est d(v) = 0,006v² + 0,2v, avec v en km/h. Que vaut d(40) ?",
+  "o": [
+   "9,6 m",
+   "8 m",
+   "17,6 m",
+   "25,6 m"
+  ],
+  "c": 2,
+  "e": "0,006 × 1600 + 0,2 × 40 = 9,6 + 8 = 17,6 m."
+ },
+ {
+  "q": "La forme développée de (x − 2)(x + 3) est :",
+  "o": [
+   "x² + x − 6",
+   "x² − x − 6",
+   "x² + 5x − 6",
+   "x² − 6"
+  ],
+  "c": 0,
+  "e": "x² + 3x − 2x − 6 = x² + x − 6."
+ },
+ {
+  "q": "Sur l'écran, une parabole coupe l'axe des abscisses en x = 1 et en x = 5. Quelles sont les solutions de f(x) = 0 ?",
+  "o": [
+   "0 et 5",
+   "1 et 5",
+   "3 seulement",
+   "aucune"
+  ],
+  "c": 1,
+  "e": "Les solutions de f(x) = 0 sont les abscisses des points d'intersection avec l'axe des abscisses."
+ },
+ {
+  "q": "Cette même parabole est tournée vers le haut. Sur quel intervalle a-t-on f(x) &lt; 0 ?",
+  "o": [
+   "]1 ; 5[",
+   "]−∞ ; 1[",
+   "]5 ; +∞[",
+   "jamais"
+  ],
+  "c": 0,
+  "e": "Une parabole tournée vers le haut est sous l'axe entre ses deux racines."
+ },
+ {
+  "q": "La puissance utile d'une génératrice est P(I) = 24I − 0,5I², avec P en W et I en A. Avec le solveur, pour quelles valeurs du courant a-t-on P = 200 W ?",
+  "o": [
+   "10,7 A seulement",
+   "environ 10,7 A et 37,3 A",
+   "20 A",
+   "24 A"
+  ],
+  "c": 1,
+  "e": "Le solveur donne deux solutions de 24I − 0,5I² = 200 : environ 10,7 A et environ 37,3 A."
+ },
+ {
+  "q": "Toujours avec P(I) = 24I − 0,5I² : quelle est la puissance maximale, et pour quel courant ?",
+  "o": [
+   "288 W pour 24 A",
+   "576 W pour 24 A",
+   "200 W pour 12 A",
+   "288 W pour 12 A"
+  ],
+  "c": 0,
+  "e": "Le maximum est atteint pour I = 24 A, et P(24) = 576 − 288 = 288 W."
+ },
+ {
+  "q": "Une fonction s'écrit f(x) = 2(x − 3)² − 5. Quelles sont les coordonnées du sommet de sa courbe ?",
+  "o": [
+   "(−3 ; −5)",
+   "(3 ; 5)",
+   "(3 ; −5)",
+   "(2 ; −5)"
+  ],
+  "c": 2,
+  "e": "La forme a(x − α)² + β donne directement le sommet (α ; β)."
+ },
+ {
+  "q": "Simplifiez puis résolvez 3x² − 12 = 0.",
+  "o": [
+   "x = 4",
+   "x = 2",
+   "x = −2 ou x = 2",
+   "aucune solution"
+  ],
+  "c": 2,
+  "e": "On obtient x² = 4, donc x = 2 ou x = −2."
+ },
+ {
+  "q": "Avec d(v) = 0,006v² + 0,2v : avec le solveur, à quelle vitesse la distance de freinage vaut-elle 30 m ?",
+  "o": [
+   "environ 40 km/h",
+   "environ 50 km/h",
+   "environ 56 km/h",
+   "environ 70 km/h"
+  ],
+  "c": 2,
+  "e": "Le solveur donne v ≈ 56 km/h. La solution négative n'a pas de sens physique."
+ },
+ {
+  "q": "L'expression x² − 6x + 9 se factorise en :",
+  "o": [
+   "(x − 3)²",
+   "(x + 3)²",
+   "(x − 3)(x + 3)",
+   "(x − 9)(x + 1)"
+  ],
+  "c": 0,
+  "e": "C'est une identité remarquable, et la seule racine est x = 3."
+ },
+ {
+  "q": "Le coût d'un lot de n révisions est C(n) = 0,5n² − 20n + 300, en euros. D'après la courbe, pour quel nombre de révisions le coût est-il minimal, et quel est ce coût ?",
+  "o": [
+   "10 révisions, 150 €",
+   "20 révisions, 100 €",
+   "20 révisions, 300 €",
+   "40 révisions, 300 €"
+  ],
+  "c": 1,
+  "e": "Le sommet est en n = 20, et C(20) = 200 − 400 + 300 = 100 €."
+ },
+ {
+  "q": "Le tableau de valeurs du godet donne, pour t = 0, 1, 2, 3 et 4 s, les hauteurs 1 ; 2,5 ; 3 ; 2,5 ; 1. Quelle droite est l'axe de symétrie de la courbe ?",
+  "o": [
+   "t = 1",
+   "t = 2",
+   "t = 3",
+   "h = 3"
+  ],
+  "c": 1,
+  "e": "Les valeurs sont symétriques autour de t = 2, l'abscisse du sommet."
+ },
+ {
+  "q": "Le godet suit h(t) = −0,5t² + 2t + 1 et doit passer au-dessus du bord d'une benne situé à 2,5 m. Pendant combien de temps le godet est-il au-dessus de 2,5 m ?",
+  "o": [
+   "1 s",
+   "2 s",
+   "3 s",
+   "4 s"
+  ],
+  "c": 1,
+  "e": "Le solveur ou la courbe donne h(t) ≥ 2,5 pour t entre 1 s et 3 s, soit une durée de 2 s."
+ },
+ {
+  "q": "On veut modéliser le mouvement d'un bras par une parabole de sommet (2 ; 3) qui passe par le point (0 ; 1). Le modèle s'écrit h(t) = a(t − 2)² + 3. Que vaut a ?",
+  "o": [
+   "−0,5",
+   "0,5",
+   "−2",
+   "−1"
+  ],
+  "c": 0,
+  "e": "h(0) = 4a + 3 = 1, donc a = −0,5. On retrouve le modèle des questions précédentes."
+ },
+ {
+  "q": "Avec P(I) = 24I − 0,5I², le constructeur exige une puissance utile d'au moins 250 W. Quelle plage de courant convient ?",
+  "o": [
+   "de 0 à 24 A",
+   "environ de 15,3 A à 32,7 A",
+   "au-delà de 24 A",
+   "aucune valeur"
+  ],
+  "c": 1,
+  "e": "Le solveur donne P(I) = 250 pour I ≈ 15,3 A et I ≈ 32,7 A. Entre ces deux valeurs, la courbe est au-dessus de 250 W."
+ },
+ {
+  "q": "Avec d(v) = 0,006v² + 0,2v : si le tracteur passe de 30 km/h à 60 km/h, sa distance de freinage est :",
+  "o": [
+   "doublée",
+   "inchangée",
+   "multipliée par environ 2,9",
+   "multipliée par 4 exactement"
+  ],
+  "c": 2,
+  "e": "d(30) = 11,4 m et d(60) = 33,6 m. Le terme en v² fait plus que doubler la distance, sans aller jusqu'à 4, à cause du terme en v."
+ },
+ {
+  "q": "Un atelier compare son coût C(n) = 0,5n² − 20n + 300 à un forfait de 150 € proposé par un prestataire. Pour quels nombres de révisions l'atelier est-il moins cher que le forfait ?",
+  "o": [
+   "moins de 10",
+   "entre 10 et 30",
+   "plus de 30",
+   "jamais"
+  ],
+  "c": 1,
+  "e": "Les deux courbes se coupent en n = 10 et n = 30. Entre les deux, la parabole est sous la droite y = 150."
+ },
+ {
+  "q": "Une fonction du second degré a un coefficient a négatif, et sa courbe ne coupe jamais l'axe des abscisses. Que peut-on en conclure ?",
+  "o": [
+   "f(x) est toujours positive",
+   "f(x) est toujours négative",
+   "f(x) change de signe une fois",
+   "on ne peut rien dire"
+  ],
+  "c": 1,
+  "e": "Une parabole tournée vers le bas qui ne touche jamais l'axe reste entièrement en dessous."
+ },
+ {
+  "q": "On rehausse le support de la pelleteuse de 1 m. Le nouveau modèle est h(t) + 1. Que deviennent l'instant et la hauteur du maximum ?",
+  "o": [
+   "3 s et 3 m",
+   "2 s et 4 m",
+   "3 s et 4 m",
+   "2 s et 3 m"
+  ],
+  "c": 1,
+  "e": "Ajouter 1 décale la courbe vers le haut : l'instant du maximum ne change pas, et la hauteur passe à 4 m."
+ },
+ {
+  "q": "Le profil d'un fossé creusé par une pelle est modélisé par y = 0,25x² − 1, en mètres, où y = 0 représente le niveau du sol. Quelle est la largeur du fossé au niveau du sol ?",
+  "o": [
+   "1 m",
+   "2 m",
+   "4 m",
+   "0,25 m"
+  ],
+  "c": 2,
+  "e": "y = 0 donne x² = 4, donc x = −2 ou x = 2. La largeur vaut 4 m."
+ },
+ {
+  "q": "Avec h(t) = −0,5t² + 2t + 1, la calculatrice donne h(5) = −1,5. Que faut-il en conclure ?",
+  "o": [
+   "le godet s'enfonce de 1,5 m dans le sol",
+   "le modèle n'est valable que jusqu'à environ 4,45 s",
+   "la calculatrice se trompe",
+   "le godet remonte"
+  ],
+  "c": 1,
+  "e": "La hauteur s'annule vers t ≈ 4,45 s. Au-delà, le modèle n'a plus de sens physique : un modèle a toujours un domaine de validité."
+ }
+];
+
+const LEVELS = [
+  { name: "Facile", cls: "lv1", from: 0, to: 8 },
+  { name: "Moyen", cls: "lv2", from: 8, to: 16 },
+  { name: "Difficile", cls: "lv3", from: 16, to: 25 }
+];
+const levelOf = i => LEVELS.find(l => i >= l.from && i < l.to);
+const LETTERS = "ABCD";
+
+let current = 0;
+let answers = [];
+let aidUnlocked = false;
+
+const card = document.getElementById('quizCard');
+const aidBtn = document.getElementById('aidBtn');
+const modal = document.getElementById('aidModal');
+
+if (HAS_AID) aidBtn.hidden = false;
+
+function unlockAid() {
+  if (!HAS_AID || aidUnlocked) return;
+  aidUnlocked = true;
+  aidBtn.disabled = false;
+  aidBtn.classList.add('on');
+  aidBtn.textContent = "🌳 Voir l'arbre et le tableau de Carnot";
+}
+aidBtn.addEventListener('click', () => { if (aidUnlocked) modal.classList.add('show'); });
+document.getElementById('aidClose').addEventListener('click', () => modal.classList.remove('show'));
+modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('show'); });
+
+function updateProgress() {
+  const done = answers.length;
+  document.getElementById('progressFill').style.width = (done / questions.length * 100) + '%';
+  document.getElementById('progressLabel').textContent = done + ' / ' + questions.length + ' répondue' + (done > 1 ? 's' : '');
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const lv = levelOf(current);
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="pills">
+      <span class="pill num">Question ${current + 1} / ${questions.length}</span>
+      <span class="pill ${lv.cls}">${lv.name}</span>
+    </div>
+    ${q.ctx ? `<div class="ctx">${q.ctx}</div>` : ''}
+    <p class="question">${q.q}</p>
+    <div class="options">
+      ${q.o.map((o, i) => `<button class="option" data-i="${i}"><span class="lt">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
+    </div>
+    <div id="after"></div>`;
+  card.querySelectorAll('.option').forEach(b => b.addEventListener('click', () => selectAnswer(+b.dataset.i)));
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectAnswer(i) {
+  const q = questions[current];
+  const ok = i === q.c;
+  answers.push({ chosen: i, ok });
+  card.querySelectorAll('.option').forEach((b, j) => {
+    b.disabled = true;
+    if (j === q.c) b.classList.add('correct');
+    else if (j === i) b.classList.add('wrong');
+  });
+  const last = current === questions.length - 1;
+  document.getElementById('after').innerHTML = `
+    <div class="explanation"><b>${ok ? '✅ Bonne réponse !' : '❌ La bonne réponse était ' + LETTERS[q.c] + '.'}</b> ${q.e}</div>
+    <button class="nav-btn" id="nextBtn">${last ? 'Voir mon résultat' : 'Question suivante →'}</button>`;
+  if (current + 1 >= AID_AFTER) unlockAid();
+  updateProgress();
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    current++;
+    if (current < questions.length) renderQuestion(); else renderResult();
+  });
+}
+
+function renderResult() {
+  const score = answers.filter(a => a.ok).length;
+  const pct = score / questions.length;
+  const msg = pct >= 0.85 ? "Excellent travail, tu maîtrises le sujet !"
+            : pct >= 0.65 ? "Bon travail ! Relis les explications des questions manquées."
+            : pct >= 0.4 ? "Des bases solides, mais il reste des points à revoir."
+            : "Reprends le cours et refais le quiz : tu vas progresser !";
+  card.className = 'card result-card';
+  card.innerHTML = `
+    <h2 style="margin:0">Résultat</h2>
+    <div class="result-score">${score} / ${questions.length}</div>
+    <div class="result-msg">${msg}</div>
+    <div class="levels">
+      ${LEVELS.map((l, k) => {
+        const s = answers.slice(l.from, l.to).filter(a => a.ok).length;
+        return `<div class="lvbox l${k + 1}"><b>${s} / ${l.to - l.from}</b>${l.name}</div>`;
+      }).join('')}
+    </div>
+    <div class="result-list">
+      ${questions.map((q, i) => `<div class="result-row ${answers[i].ok ? 'ok' : 'ko'}"><span class="mark">${answers[i].ok ? '✓' : '✗'}</span><span><b>Q${i + 1}.</b> ${q.q}</span></div>`).join('')}
+    </div>
+    <button class="restart-btn" id="restartBtn">Recommencer le quiz</button>`;
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    current = 0; answers = [];
+    if (HAS_AID) {
+      aidUnlocked = false;
+      aidBtn.disabled = true;
+      aidBtn.classList.remove('on');
+      aidBtn.textContent = "🔒 Arbre et tableau — disponibles après la question 13";
+    }
+    renderQuestion();
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
