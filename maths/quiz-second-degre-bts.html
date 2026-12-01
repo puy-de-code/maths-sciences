@@ -135,10 +135,10 @@
 
 <div class="modal" id="aidModal" role="dialog" aria-modal="true" aria-labelledby="aidTitle">
   <div class="modal-box">
-    <h2 id="aidTitle">Arbre pondéré et tableau de Carnot</h2>
+    <h2 id="aidTitle">Arbre pondéré et tableau de Karnaugh</h2>
     <h3>Arbre pondéré</h3>
     
-    <h3>Tableau de Carnot (probabilités)</h3>
+    <h3>Tableau de Karnaugh (probabilités)</h3>
     
     <button class="close-btn" id="aidClose">Fermer</button>
   </div>
@@ -448,7 +448,7 @@ function unlockAid() {
   aidUnlocked = true;
   aidBtn.disabled = false;
   aidBtn.classList.add('on');
-  aidBtn.textContent = "🌳 Voir l'arbre et le tableau de Carnot";
+  aidBtn.textContent = "🌳 Voir l'arbre et le tableau de Karnaugh";
 }
 aidBtn.addEventListener('click', () => { if (aidUnlocked) modal.classList.add('show'); });
 document.getElementById('aidClose').addEventListener('click', () => modal.classList.remove('show'));

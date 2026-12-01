@@ -122,7 +122,7 @@
 
   <details class="intro" open>
     <summary>La situation</summary>
-    <p>Un atelier de maintenance d'engins agricoles achète ses <strong>capteurs de pression d'huile</strong> à deux fournisseurs. Le fournisseur A livre <strong>60 %</strong> des capteurs, et le fournisseur B les <strong>40 %</strong> restants. <strong>3 %</strong> des capteurs de A sont défectueux, contre <strong>8 %</strong> des capteurs de B.</p><p>On choisit un capteur au hasard dans le stock. On note A : « le capteur vient de A », B : « le capteur vient de B » et D : « le capteur est défectueux ».</p><p class="hint">✏️ Construis l'arbre pondéré et le tableau de Carnot au brouillon au fil des questions. Après la question 13, le bouton « Arbre et tableau » te permet de les consulter jusqu'à la fin.</p>
+    <p>Un atelier de maintenance d'engins agricoles achète ses <strong>capteurs de pression d'huile</strong> à deux fournisseurs. Le fournisseur A livre <strong>60 %</strong> des capteurs, et le fournisseur B les <strong>40 %</strong> restants. <strong>3 %</strong> des capteurs de A sont défectueux, contre <strong>8 %</strong> des capteurs de B.</p><p>On choisit un capteur au hasard dans le stock. On note A : « le capteur vient de A », B : « le capteur vient de B » et D : « le capteur est défectueux ».</p><p class="hint">✏️ Construis l'arbre pondéré et le tableau de Karnaugh au brouillon au fil des questions. Après la question 13, le bouton « Arbre et tableau » te permet de les consulter jusqu'à la fin.</p>
   </details>
 
   <button class="aid-btn" id="aidBtn" hidden disabled>🔒 Arbre et tableau — disponibles après la question 13</button>
@@ -135,7 +135,7 @@
 
 <div class="modal" id="aidModal" role="dialog" aria-modal="true" aria-labelledby="aidTitle">
   <div class="modal-box">
-    <h2 id="aidTitle">Arbre pondéré et tableau de Carnot</h2>
+    <h2 id="aidTitle">Arbre pondéré et tableau de Karnaugh</h2>
     <h3>Arbre pondéré</h3>
     
 <svg viewBox="0 0 360 230" width="100%" role="img" aria-label="Arbre pondéré">
@@ -160,7 +160,7 @@
     <text x="252" y="143">0,032</text><text x="252" y="207">0,368</text>
   </g>
 </svg>
-    <h3>Tableau de Carnot (probabilités)</h3>
+    <h3>Tableau de Karnaugh (probabilités)</h3>
     
 <table class="carnot">
   <tr><th></th><th>D<br><small>défectueux</small></th><th>D̄<br><small>bon état</small></th><th>Total</th></tr>
@@ -243,7 +243,7 @@ const questions = [
   "e": "C'est toujours 1 : les branches couvrent toutes les possibilités."
  },
  {
-  "q": "Dans le tableau de Carnot, que vaut la case du total général, en bas à droite ?",
+  "q": "Dans le tableau de Karnaugh, que vaut la case du total général, en bas à droite ?",
   "o": [
    "0",
    "1",
@@ -287,7 +287,7 @@ const questions = [
   "e": "Avec la formule des probabilités totales, P(D) = 0,018 + 0,032 = 0,05."
  },
  {
-  "q": "Dans le tableau de Carnot, que contient la case « A et non défectueux » ?",
+  "q": "Dans le tableau de Karnaugh, que contient la case « A et non défectueux » ?",
   "o": [
    "0,97",
    "0,582",
@@ -331,7 +331,7 @@ const questions = [
   "e": "2000 × 0,05 = 100 capteurs."
  },
  {
-  "q": "Laquelle de ces égalités se lit directement sur le tableau de Carnot ?",
+  "q": "Laquelle de ces égalités se lit directement sur le tableau de Karnaugh ?",
   "o": [
    "P(D) = P(A ∩ D) + P(B ∩ D)",
    "P(D) = P(A) × P(B)",
@@ -478,7 +478,7 @@ function unlockAid() {
   aidUnlocked = true;
   aidBtn.disabled = false;
   aidBtn.classList.add('on');
-  aidBtn.textContent = "🌳 Voir l'arbre et le tableau de Carnot";
+  aidBtn.textContent = "🌳 Voir l'arbre et le tableau de Karnaugh";
 }
 aidBtn.addEventListener('click', () => { if (aidUnlocked) modal.classList.add('show'); });
 document.getElementById('aidClose').addEventListener('click', () => modal.classList.remove('show'));
