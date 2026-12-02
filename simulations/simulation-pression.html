@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur pression et force</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout : paillasse de TP — l'expérience à gauche, le graphique et le tableau à droite. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #1c2433; --muted: #5a6476; --line: #dde2ea;
+  --accent: #f37825; --accent-ink: #b9530f; --blue: #284678; --data: #2f6fc0;
+  --c25: #7a4fb5; --c50: #2e8b57; --c100: #2f6fc0; --c200: #e0661a;
+  --foam: #e9e2cf; --foam-dot: #b5aa8c; --foam-edge: #8c8166;
+  --brass: #d6af5f; --brass-dark: #8c6423; --wood: #a9773f;
+  --oil: #f2c450; --metal: #c3c9d3; --metal-dark: #7c8596;
+  --instr: #2a3140; --lcd-bg: #0f141b; --lcd: #a6ea7e;
+  --grid: #e7ebf1; --grid-strong: #cfd6e1; --ok: #2e8b57; --bad: #c8372d;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+    --accent: #f68b45; --accent-ink: #ffb27c; --blue: #9db8e8; --data: #7fb0f0;
+    --c25: #b28ae6; --c50: #5cc08a; --c100: #7fb0f0; --c200: #f68b45;
+    --foam: #4a4536; --foam-dot: #7d7559; --foam-edge: #a99d7c;
+    --brass: #c99f52; --brass-dark: #e0bf7d; --wood: #9b6c39;
+    --oil: #d9ad3c; --metal: #5d677a; --metal-dark: #97a1b3;
+    --instr: #0b0f15; --lcd-bg: #070a0e; --lcd: #a6ea7e;
+    --grid: #222a37; --grid-strong: #323c4c; --ok: #5cc08a; --bad: #f07a6f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+  --accent: #f68b45; --accent-ink: #ffb27c; --blue: #9db8e8; --data: #7fb0f0;
+  --c25: #b28ae6; --c50: #5cc08a; --c100: #7fb0f0; --c200: #f68b45;
+  --foam: #4a4536; --foam-dot: #7d7559; --foam-edge: #a99d7c;
+  --brass: #c99f52; --brass-dark: #e0bf7d; --wood: #9b6c39;
+  --oil: #d9ad3c; --metal: #5d677a; --metal-dark: #97a1b3;
+  --instr: #0b0f15; --lcd-bg: #070a0e; --lcd: #a6ea7e;
+  --grid: #222a37; --grid-strong: #323c4c; --ok: #5cc08a; --bad: #f07a6f;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--data); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1280px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px;
+}
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 4px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 64ch; }
+.lead b { color: var(--ink); font-weight: 600; }
+
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); gap: 2px; }
+.seg button { font: 500 14px var(--font-body); color: var(--muted); background: transparent; border: 0; padding: 7px 13px; border-radius: 7px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: var(--surface); }
+.seg button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-areas: "bench graph" "bench table"; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.bench { grid-area: bench; display: grid; gap: 14px; }
+.graph { grid-area: graph; }
+.tablep { grid-area: table; }
+@media (max-width: 920px) { .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bench" "graph" "table"; } }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0; }
+
+.scene-box { border-radius: 10px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+#scene { display: block; width: 100%; height: auto; }
+.cap { font-size: 13px; color: var(--muted); margin: 0; }
+.status { font-weight: 600; margin: 0; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+
+.ctrls { display: grid; gap: 10px; }
+.ctrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.ctrl > span { font-weight: 600; }
+.control { display: grid; gap: 4px; }
+.control-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.control label { font-weight: 600; }
+.control output { font: 600 18px var(--font-mono); color: var(--blue); font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) 0 var(--fill, 50%), var(--line) var(--fill, 50%) 100%); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; margin-top: -8px; background: var(--surface); border: 3px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+
+.readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ro { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+.ro span { display: block; font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.ro strong { font: 600 19px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ro small { font: 500 12px var(--font-mono); color: var(--muted); margin-left: 3px; }
+.ro.hl { border-color: var(--accent); }
+@media (max-width: 480px) { .ro strong { font-size: 16px; } }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--metal-dark); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: default; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.opts input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+.defi { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.defi h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 15px; color: var(--accent-ink); }
+.defi p { margin: 0; font-size: 14px; }
+.defi .found { margin-top: 6px; font: 600 13px var(--font-mono); color: var(--ok); }
+
+#graph { display: block; width: 100%; height: auto; margin-top: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.eq { margin: 6px 0 0; font: 500 14px var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; min-height: 1.5em; }
+.eq .muted { color: var(--muted); font-family: var(--font-body); }
+
+.tscroll { overflow: auto; max-height: 330px; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 0; background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+th:first-child, td:first-child { text-align: center; color: var(--muted); }
+td { font: 500 14px var(--font-mono); }
+td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr.new td { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: color-mix(in srgb, var(--accent) 22%, transparent); } to { background: transparent; } }
+.empty { padding: 18px; text-align: center; color: var(--muted); font-size: 14px; white-space: normal; }
+.note { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { tbody tr.new td { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <a href="index.html" class="back-link">← Simulations — Modélisations</a>
+      <p class="eyebrow">Simulation · Première Bac Pro · Mécanique des fluides</p>
+      <h1>Pression et force pressante</h1>
+      <p class="lead" id="lead">Choisissez la <b>force</b> (nombre de masses) et la <b>surface</b> (taille de la plaque),
+        relevez l'enfoncement de la mousse, puis cherchez ce qui le détermine vraiment.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Choix de l'expérience">
+      <button type="button" id="mMousse" aria-pressed="true">Mousse</button>
+      <button type="button" id="mVerin" aria-pressed="false">Vérin hydraulique</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- ============ EXPÉRIENCE ============ -->
+    <section class="panel bench" aria-labelledby="sceneTitle">
+      <div class="panel-head">
+        <h2 id="sceneTitle">Masses posées sur une plaque rigide et un bloc de mousse</h2>
+      </div>
+
+      <div class="scene-box">
+        <svg id="scene" viewBox="0 0 640 330" role="img" aria-label="Schéma animé de l'expérience">
+          <defs>
+            <pattern id="foamDots" width="9" height="9" patternUnits="userSpaceOnUse">
+              <rect width="9" height="9" fill="var(--foam)"/>
+              <circle cx="2.5" cy="2.5" r="1.1" fill="var(--foam-dot)"/>
+              <circle cx="7" cy="6.5" r="0.9" fill="var(--foam-dot)"/>
+            </pattern>
+            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="var(--metal)"/>
+              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--metal-dark)" stroke-width="1.4"/>
+            </pattern>
+            <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 1 L10 5 L0 9 z" fill="var(--blue)"/>
+            </marker>
+            <marker id="arrUp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--data)"/>
+            </marker>
+            <marker id="arrDn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--bad)"/>
+            </marker>
+          </defs>
+
+          <!-- ===== Mousse ===== -->
+          <g id="gMousse">
+            <!-- Paillasse -->
+            <rect x="0" y="292" width="640" height="38" fill="var(--wood)" opacity=".85"/>
+            <line x1="0" y1="292" x2="640" y2="292" stroke="var(--ink)" stroke-width="1.5"/>
+            <!-- Mousse (épaisseur 60 mm = 120 px) -->
+            <path id="foam" d="" fill="url(#foamDots)" stroke="var(--foam-edge)" stroke-width="1.8"/>
+            <!-- Niveau initial -->
+            <line x1="120" y1="172" x2="520" y2="172" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="6 4"/>
+            <text x="122" y="166" font-family="Inter, sans-serif" font-size="11.5" fill="var(--accent-ink)">niveau initial</text>
+            <!-- Plaque + masses -->
+            <g id="plateG"></g>
+            <!-- Règle -->
+            <g id="ruler"></g>
+            <!-- Cote d'enfoncement -->
+            <line id="coteE" x1="0" y1="172" x2="0" y2="172" stroke="var(--blue)" stroke-width="1.3" marker-start="url(#arrB)" marker-end="url(#arrB)"/>
+            <text id="coteEt" x="0" y="0" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="var(--blue)"></text>
+            <text id="plateLbl" x="320" y="318" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="#fff"></text>
+          </g>
+
+          <!-- ===== Vérin hydraulique ===== -->
+          <g id="gVerin" hidden>
+            <rect x="0" y="300" width="640" height="30" fill="var(--metal-dark)" opacity=".5"/>
+            <line x1="0" y1="300" x2="640" y2="300" stroke="var(--ink)" stroke-width="1.5"/>
+            <!-- Groupe hydraulique -->
+            <rect x="24" y="232" width="118" height="68" rx="6" fill="var(--instr)"/>
+            <text x="83" y="256" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#c9d1dc">groupe</text>
+            <text x="83" y="270" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#c9d1dc">hydraulique</text>
+            <circle cx="83" cy="286" r="6" fill="#58606f"/>
+            <!-- Flexible -->
+            <path id="hose" d="" fill="none" stroke="var(--metal-dark)" stroke-width="9" stroke-linecap="round"/>
+            <path id="hoseIn" d="" fill="none" stroke="var(--oil)" stroke-width="4"/>
+            <!-- Manomètre -->
+            <line x1="200" y1="246" x2="200" y2="210" stroke="var(--metal-dark)" stroke-width="6"/>
+            <circle cx="200" cy="176" r="36" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.5"/>
+            <g id="gaugeTicks"></g>
+            <line id="needle" x1="200" y1="176" x2="200" y2="148" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="200" cy="176" r="3.5" fill="var(--ink)"/>
+            <text x="200" y="203" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--muted)">bar</text>
+            <text id="lcdP" x="200" y="128" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" fill="var(--ink)">100 bar</text>
+            <!-- Vérin -->
+            <g id="cyl"></g>
+            <!-- Charge -->
+            <g id="load"></g>
+            <!-- Forces -->
+            <line id="arrF" x1="0" y1="0" x2="0" y2="0" stroke="var(--data)" stroke-width="5" marker-end="url(#arrUp)"/>
+            <text id="arrFt" x="0" y="0" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="var(--data)">F</text>
+            <line id="arrP" x1="0" y1="0" x2="0" y2="0" stroke="var(--bad)" stroke-width="5" marker-end="url(#arrDn)"/>
+            <text id="arrPt" x="0" y="0" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="var(--bad)">P</text>
+          </g>
+        </svg>
+      </div>
+      <p class="cap" id="sceneCap">La plaque rigide répartit la force des masses sur toute sa surface. La règle mesure l'enfoncement de la mousse.</p>
+
+      <!-- Commandes : mousse -->
+      <div class="ctrls" id="ctrlMousse">
+        <div class="ctrl">
+          <span>Nombre de masses (500 g chacune)</span>
+          <div class="seg" role="group" aria-label="Nombre de masses" id="segN"></div>
+        </div>
+        <div class="ctrl">
+          <span>Surface de la plaque</span>
+          <div class="seg" role="group" aria-label="Surface de la plaque" id="segS"></div>
+        </div>
+      </div>
+
+      <!-- Commandes : vérin -->
+      <div class="ctrls" id="ctrlVerin" hidden>
+        <div class="control">
+          <div class="control-row">
+            <label for="pres">Pression de l'huile <i>p</i></label>
+            <output id="presOut" for="pres">100 bar</output>
+          </div>
+          <input type="range" id="pres" min="0" max="200" step="5" value="100">
+        </div>
+        <div class="ctrl">
+          <span>Diamètre du piston</span>
+          <div class="seg" role="group" aria-label="Diamètre du piston" id="segD"></div>
+        </div>
+      </div>
+
+      <div class="readouts" id="readouts"></div>
+      <p class="status" id="status" hidden></p>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="bRec">Relever la mesure</button>
+        <button type="button" class="btn" id="bUndo">Annuler la dernière</button>
+        <button type="button" class="btn" id="bClear">Vider le tableau</button>
+      </div>
+
+      <div class="defi" id="defi"></div>
+    </section>
+
+    <!-- ============ GRAPHIQUE ============ -->
+    <section class="panel graph" aria-labelledby="gTitle">
+      <div class="panel-head">
+        <h2 id="gTitle">Graphique</h2>
+        <div class="seg" role="group" aria-label="Grandeur en abscisse" id="segX"></div>
+      </div>
+      <svg id="graph" viewBox="0 0 600 380" role="img" aria-label="Graphique des mesures"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="opts"><label><input type="checkbox" id="model"> Afficher la modélisation</label></div>
+      <p class="eq" id="eq"></p>
+    </section>
+
+    <!-- ============ TABLEAU ============ -->
+    <section class="panel tablep" aria-labelledby="tTitle">
+      <div class="panel-head">
+        <h2 id="tTitle">Tableau de mesures</h2>
+        <span class="cap" id="tCount"></span>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="tNote"></p>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const fr = (x, d) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /* ================= Modèles ================= */
+  const G = 10;                         // N/kg
+  const MASSE = 0.5;                    // kg par masse marquée
+  const K_MOUSSE = 50;                  // enfoncement (mm) = 50 × p (N/cm²)
+  const EPAIS = 60;                     // épaisseur de la mousse (mm)
+  const SURFACES = [25, 50, 100, 200];  // cm²
+  const S_COL = { 25: 'var(--c25)', 50: 'var(--c50)', 100: 'var(--c100)', 200: 'var(--c200)' };
+  const DIAM = [25, 32, 40, 50, 63, 80, 100]; // mm
+  const CHARGE = 2000;                  // kg
+  const P_CHARGE = CHARGE * G;          // N
+
+  const state = {
+    mode: 'mousse',
+    n: 2, S: 50,
+    p: 100, D: 50,
+    x: { mousse: 'F', verin: 'S' },
+    data: { mousse: [], verin: [] },
+    found: { mousse: new Set(), verin: false }
+  };
+
+  const enfoncement = (n, S) => Math.min(K_MOUSSE * (n * MASSE * G) / S, EPAIS - 4);
+  const lecture = (e) => Math.round(e * 2) / 2;      // règle graduée au demi-millimètre
+  const surfDisque = (D) => Math.PI * (D / 10) ** 2 / 4; // cm²
+  const forceVerin = (p, D) => 10 * p * surfDisque(D);  // N (1 bar = 10 N/cm²)
+
+  /* ================= Boutons segmentés ================= */
+  function seg(id, values, label, onPick, current) {
+    const box = $(id); box.textContent = '';
+    values.forEach((v) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label(v); b.dataset.v = v;
+      b.setAttribute('aria-pressed', String(v === current()));
+      b.addEventListener('click', () => { onPick(v); [...box.children].forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.v === current() || c.dataset.v === current()))); });
+      box.appendChild(b);
+    });
+  }
+  seg('segN', [1, 2, 3, 4], (v) => String(v), (v) => { state.n = v; update(); }, () => state.n);
+  seg('segS', SURFACES, (v) => `${v} cm²`, (v) => { state.S = v; update(); }, () => state.S);
+  seg('segD', DIAM, (v) => `Ø ${v}`, (v) => { state.D = v; update(); }, () => state.D);
+
+  function segX() {
+    const opts = state.mode === 'mousse'
+      ? [['F', 'en fonction de F'], ['S', 'de S'], ['p', 'de F/S']]
+      : [['S', 'F en fonction de S'], ['p', 'de p']];
+    const box = $('segX'); box.textContent = '';
+    opts.forEach(([k, t]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = t;
+      b.setAttribute('aria-pressed', String(state.x[state.mode] === k));
+      b.addEventListener('click', () => { state.x[state.mode] = k; segX(); drawGraph(); });
+      box.appendChild(b);
+    });
+  }
+
+  /* ================= Scène : mousse ================= */
+  // Échelle : 2 px par mm verticalement ; 20 px par cm horizontalement.
+  const Y_SOL = 292, Y_TOP = Y_SOL - EPAIS * 2, XC = 320, FOAM_W = 340;
+  (function buildRuler() {
+    const g = $('ruler'), x = 548;
+    g.appendChild(el('rect', { x: x, y: Y_TOP - 6, width: 26, height: 104, rx: 2, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 1 }));
+    for (let mm = 0; mm <= 45; mm++) {
+      const y = Y_TOP + mm * 2, major = mm % 5 === 0;
+      g.appendChild(el('line', { x1: x, x2: x + (major ? 10 : 5), y1: y, y2: y, stroke: 'var(--ink)', 'stroke-width': major ? 1 : .6 }));
+      if (mm % 10 === 0) g.appendChild(el('text', { x: x + 23, y: y + 3.5, 'text-anchor': 'end', 'font-family': 'JetBrains Mono, monospace', 'font-size': 8.5, fill: 'var(--ink)' }, mm));
+    }
+    g.appendChild(el('text', { x: x + 13, y: Y_TOP - 10, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 10, fill: 'var(--muted)' }, 'mm'));
+  })();
+
+  function masseSVG(cx, yb) {
+    const g = el('g', {});
+    g.appendChild(el('rect', { x: cx - 26, y: yb - 36, width: 52, height: 36, rx: 2, fill: 'var(--brass)', stroke: 'var(--brass-dark)', 'stroke-width': 1.5 }));
+    g.appendChild(el('rect', { x: cx - 13, y: yb - 44, width: 26, height: 8, fill: 'var(--brass)', stroke: 'var(--brass-dark)', 'stroke-width': 1.5 }));
+    g.appendChild(el('rect', { x: cx - 19, y: yb - 54, width: 38, height: 10, rx: 3, fill: 'var(--brass)', stroke: 'var(--brass-dark)', 'stroke-width': 1.5 }));
+    g.appendChild(el('line', { x1: cx - 19, x2: cx - 19, y1: yb - 31, y2: yb - 6, stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: .6 }));
+    g.appendChild(el('text', { x: cx + 4, y: yb - 13, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 10, 'font-weight': 600, fill: 'var(--brass-dark)' }, '500 g'));
+    return g;
+  }
+
+  let eShown = enfoncement(state.n, state.S);
+  function drawMousse(e) {
+    const side = Math.sqrt(state.S) * 20;           // largeur de la plaque en px (vue de face)
+    const xl = XC - side / 2, xr = XC + side / 2;
+    const f0 = XC - FOAM_W / 2, f1 = XC + FOAM_W / 2;
+    const yd = Y_TOP + e * 2, bulge = Math.min(36, 14 + e * 1.2);
+    const lx = Math.max(f0 + 2, xl - bulge), rx = Math.min(f1 - 2, xr + bulge);
+    $('foam').setAttribute('d',
+      `M${f0} ${Y_SOL} V${Y_TOP} H${lx} C${lx + (xl - lx) * .55} ${Y_TOP} ${xl} ${yd - (yd - Y_TOP) * .15} ${xl} ${yd}` +
+      ` H${xr} C${xr} ${yd - (yd - Y_TOP) * .15} ${rx - (rx - xr) * .55} ${Y_TOP} ${rx} ${Y_TOP} H${f1} V${Y_SOL} Z`);
+    const g = $('plateG'); g.textContent = '';
+    g.appendChild(el('rect', { x: xl, y: yd - 8, width: side, height: 8, fill: 'var(--wood)', stroke: 'var(--ink)', 'stroke-width': 1.2 }));
+    for (let i = 0; i < state.n; i++) g.appendChild(masseSVG(XC, yd - 8 - i * 54));
+    // Cote
+    const cx = 528;
+    $('coteE').setAttribute('x1', cx); $('coteE').setAttribute('x2', cx);
+    $('coteE').setAttribute('y1', Y_TOP); $('coteE').setAttribute('y2', yd);
+    $('coteE').setAttribute('opacity', e > 1.2 ? 1 : 0);
+    $('coteEt').setAttribute('x', cx - 6); $('coteEt').setAttribute('y', (Y_TOP + yd) / 2 + 4);
+    $('coteEt').setAttribute('text-anchor', 'end');
+    $('coteEt').textContent = `${fr(lecture(enfoncement(state.n, state.S)), 1)} mm`;
+    // Repère de lecture sur la règle
+    $('plateLbl').textContent = `plaque de ${state.S} cm² · ${state.n} masse${state.n > 1 ? 's' : ''}`;
+    // Ligne guide plaque → règle
+    let guide = $('guideLine');
+    if (!guide) { guide = el('line', { id: 'guideLine', stroke: 'var(--blue)', 'stroke-width': .8, 'stroke-dasharray': '3 3' }); $('gMousse').appendChild(guide); }
+    guide.setAttribute('x1', xr); guide.setAttribute('x2', 548); guide.setAttribute('y1', yd); guide.setAttribute('y2', yd);
+  }
+
+  /* ================= Scène : vérin ================= */
+  const GC = { x: 200, y: 176 };
+  const gaugeAngle = (p) => (210 - 240 * Math.min(Math.max(p / 250, 0), 1.02)) * Math.PI / 180;
+  (function buildGauge() {
+    const g = $('gaugeTicks');
+    for (let i = 0; i <= 25; i++) {
+      const p = i * 10, a = gaugeAngle(p), major = i % 5 === 0;
+      const r1 = 33, r2 = major ? 25 : 29;
+      g.appendChild(el('line', { x1: GC.x + r1 * Math.cos(a), y1: GC.y - r1 * Math.sin(a), x2: GC.x + r2 * Math.cos(a), y2: GC.y - r2 * Math.sin(a), stroke: 'var(--ink)', 'stroke-width': major ? 1.5 : .8 }));
+      if (p % 100 === 0) g.appendChild(el('text', { x: GC.x + 17 * Math.cos(a), y: GC.y - 17 * Math.sin(a) + 3, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 8, fill: 'var(--ink)' }, p));
+    }
+  })();
+
+  let lift = 0;
+  function drawVerin() {
+    const D = state.D, w = 36 + (D - 25) * 1.2, xc = 420;
+    const yBase = 300, yTop = 176, rodW = Math.max(14, w * 0.42);
+    const F = forceVerin(state.p, D), monte = F >= P_CHARGE;
+    const yPiston = 252 - lift;                  // face supérieure du piston
+    const g = $('cyl'); g.textContent = '';
+    // Fond + corps
+    g.appendChild(el('rect', { x: xc - w / 2 - 8, y: yBase - 12, width: w + 16, height: 12, fill: 'url(#hatch)', stroke: 'var(--ink)', 'stroke-width': 1.3 }));
+    g.appendChild(el('rect', { x: xc - w / 2 - 7, y: yTop, width: 7, height: yBase - 12 - yTop, fill: 'url(#hatch)', stroke: 'var(--ink)', 'stroke-width': 1.3 }));
+    g.appendChild(el('rect', { x: xc + w / 2, y: yTop, width: 7, height: yBase - 12 - yTop, fill: 'url(#hatch)', stroke: 'var(--ink)', 'stroke-width': 1.3 }));
+    // Huile sous le piston
+    g.appendChild(el('rect', { x: xc - w / 2, y: yPiston + 12, width: w, height: yBase - 12 - yPiston - 12, fill: 'var(--oil)' }));
+    // Flèches de pression sous le piston
+    const nArr = Math.max(2, Math.round(w / 16));
+    for (let i = 0; i < nArr; i++) {
+      const x = xc - w / 2 + (i + 0.5) * w / nArr;
+      g.appendChild(el('line', { x1: x, x2: x, y1: yPiston + 34, y2: yPiston + 16, stroke: 'var(--blue)', 'stroke-width': 1.6, 'marker-end': 'url(#arrB)' }));
+    }
+    // Tête du vérin
+    g.appendChild(el('rect', { x: xc - w / 2 - 7, y: yTop - 10, width: (w - rodW) / 2 + 7, height: 10, fill: 'url(#hatch)', stroke: 'var(--ink)', 'stroke-width': 1.3 }));
+    g.appendChild(el('rect', { x: xc + rodW / 2, y: yTop - 10, width: (w - rodW) / 2 + 7, height: 10, fill: 'url(#hatch)', stroke: 'var(--ink)', 'stroke-width': 1.3 }));
+    // Piston + tige
+    g.appendChild(el('rect', { x: xc - w / 2, y: yPiston, width: w, height: 12, fill: 'var(--metal-dark)', stroke: 'var(--ink)', 'stroke-width': 1.3 }));
+    const yRodTop = yPiston - 110;
+    g.appendChild(el('rect', { x: xc - rodW / 2, y: yRodTop, width: rodW, height: yPiston - yRodTop, fill: 'var(--metal)', stroke: 'var(--ink)', 'stroke-width': 1.3 }));
+    // Cote du diamètre
+    g.appendChild(el('line', { x1: xc - w / 2, x2: xc + w / 2, y1: yBase + 14, y2: yBase + 14, stroke: 'var(--blue)', 'stroke-width': 1.2, 'marker-start': 'url(#arrB)', 'marker-end': 'url(#arrB)' }));
+    g.appendChild(el('text', { x: xc, y: yBase + 27, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 11.5, 'font-weight': 600, fill: 'var(--blue)' }, `Ø ${D} mm`));
+    // Flexible jusqu'au fond du vérin
+    const hp = `M142 266 H200 V258 M200 266 H${xc - w / 2 - 20} Q${xc - w / 2 - 8} 266 ${xc - w / 2 - 8} 278`;
+    $('hose').setAttribute('d', `M142 266 H${xc - w / 2 - 18} Q${xc - w / 2 - 8} 266 ${xc - w / 2 - 8} 276`);
+    $('hoseIn').setAttribute('d', `M142 266 H${xc - w / 2 - 18} Q${xc - w / 2 - 8} 266 ${xc - w / 2 - 8} 276`);
+    // Charge
+    const L = $('load'); L.textContent = '';
+    const yPl = yRodTop;
+    L.appendChild(el('rect', { x: xc - 80, y: yPl - 8, width: 160, height: 8, fill: 'var(--metal-dark)', stroke: 'var(--ink)', 'stroke-width': 1.2 }));
+    L.appendChild(el('rect', { x: xc - 62, y: yPl - 66, width: 124, height: 58, rx: 3, fill: 'var(--instr)' }));
+    L.appendChild(el('text', { x: xc, y: yPl - 40, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 15, 'font-weight': 600, fill: '#fff' }, '2 000 kg'));
+    L.appendChild(el('text', { x: xc, y: yPl - 22, 'text-anchor': 'middle', 'font-family': 'Inter, sans-serif', 'font-size': 11, fill: '#c9d1dc' }, 'godet chargé'));
+    // Forces (longueur proportionnelle, plafonnée)
+    const len = (f) => Math.min(150, 12 + f / 20000 * 55);
+    const xF = xc + w / 2 + 40;
+    $('arrF').setAttribute('x1', xF); $('arrF').setAttribute('x2', xF);
+    $('arrF').setAttribute('y1', yPiston + 6); $('arrF').setAttribute('y2', Math.max(14, yPiston + 6 - len(F)));
+    $('arrFt').setAttribute('x', xF + 9); $('arrFt').setAttribute('y', yPiston - 4);
+    $('arrFt').textContent = `F = ${fr(Math.round(F), 0)} N`;
+    const xP = xc - 92;
+    $('arrP').setAttribute('x1', xP); $('arrP').setAttribute('x2', xP);
+    $('arrP').setAttribute('y1', yPl - 50); $('arrP').setAttribute('y2', yPl - 50 + len(P_CHARGE));
+    $('arrPt').setAttribute('x', xP - 8); $('arrPt').setAttribute('y', yPl - 54); $('arrPt').setAttribute('text-anchor', 'end');
+    $('arrPt').textContent = `P = ${fr(P_CHARGE, 0)} N`;
+    // Manomètre
+    const a = gaugeAngle(state.p);
+    $('needle').setAttribute('x2', GC.x + 27 * Math.cos(a)); $('needle').setAttribute('y2', GC.y - 27 * Math.sin(a));
+    $('lcdP').textContent = `${state.p} bar`;
+    // Statut
+    const st = $('status');
+    st.hidden = false;
+    st.className = 'status ' + (monte ? 'ok' : 'bad');
+    st.textContent = monte
+      ? `F ≥ P : le vérin soulève le godet de 2 000 kg.`
+      : `F < P : la force est insuffisante, le godet ne bouge pas.`;
+    return monte;
+  }
+
+  /* ================= Lectures ================= */
+  function readouts() {
+    const r = $('readouts');
+    if (state.mode === 'mousse') {
+      const F = state.n * MASSE * G, e = lecture(enfoncement(state.n, state.S));
+      r.innerHTML = `
+        <div class="ro"><span>Force F</span><strong>${fr(F, 0)}</strong><small>N</small></div>
+        <div class="ro"><span>Surface S</span><strong>${state.S}</strong><small>cm²</small></div>
+        <div class="ro hl"><span>Enfoncement</span><strong>${fr(e, 1)}</strong><small>mm</small></div>`;
+    } else {
+      const S = surfDisque(state.D), F = forceVerin(state.p, state.D);
+      r.innerHTML = `
+        <div class="ro"><span>Pression p</span><strong>${state.p}</strong><small>bar</small></div>
+        <div class="ro"><span>Surface S</span><strong>${fr(S, 2)}</strong><small>cm²</small></div>
+        <div class="ro hl"><span>Force F</span><strong>${fr(Math.round(F), 0)}</strong><small>N</small></div>`;
+    }
+  }
+
+  /* ================= Défi ================= */
+  function drawDefi() {
+    const d = $('defi');
+    if (state.mode === 'mousse') {
+      const n = state.found.mousse.size;
+      d.innerHTML = `<h3>Défi</h3>
+        <p>Avec <b>2 masses</b> sur la plaque de <b>50 cm²</b>, la mousse s'enfonce de <b>10 mm</b>.
+        Trouvez <b>deux autres montages</b> qui donnent exactement le même enfoncement, et relevez-les.</p>
+        <div class="found">${n === 0 ? 'Montages trouvés : 0 / 2' : n === 1 ? 'Montages trouvés : 1 / 2' : 'Bravo ! 2 / 2 — que remarquez-vous en calculant F/S ?'}</div>`;
+    } else {
+      d.innerHTML = `<h3>Défi</h3>
+        <p>Le groupe hydraulique fournit <b>100 bar</b>. Quel est le <b>plus petit vérin</b> capable de soulever le godet de 2 000 kg ? Relevez la mesure qui le prouve.</p>
+        <div class="found">${state.found.verin ? 'Bravo ! Le vérin Ø 63 mm convient (F ≈ 31 170 N) ; le Ø 50 ne suffit pas (F ≈ 19 635 N).' : 'À vous de jouer…'}</div>`;
+    }
+  }
+
+  /* ================= Graphique ================= */
+  const AX = {
+    mousse: {
+      F: { r: [0, 25, 5, 0], lab: 'F (N)', get: (d) => d.F },
+      S: { r: [0, 220, 20, 0], lab: 'S (cm²)', get: (d) => d.S },
+      p: { r: [0, 0.9, 0.1, 1], lab: 'F/S (N/cm²)', get: (d) => d.F / d.S },
+      y: { r: [0, 45, 5, 0], lab: 'Enfoncement (mm)', get: (d) => d.e }
+    },
+    verin: {
+      S: { r: [0, 80, 10, 0], lab: 'S (cm²)', get: (d) => d.S },
+      p: { r: [0, 200, 25, 0], lab: 'p (bar)', get: (d) => d.p },
+      y: { r: [0, 160, 20, 0], lab: 'F (kN)', get: (d) => d.F / 1000 }
+    }
+  };
+  function regression(xs, ys) {
+    const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+    if (sxx === 0) return null;
+    const a = sxy / sxx; return { a, b: my - a * mx, r2: syy === 0 ? 1 : sxy * sxy / (sxx * syy) };
+  }
+
+  function drawGraph() {
+    const g = $('graph'); g.textContent = '';
+    const A = AX[state.mode], xk = state.x[state.mode], X = A[xk], Y = A.y;
+    const W = 600, H = 380, m = { l: 66, r: 18, t: 14, b: 56 };
+    const [x0, x1, xs, xd] = X.r, [y0, y1, ys, yd] = Y.r;
+    const sx = (x) => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r);
+    const sy = (y) => H - m.b - (y - y0) / (y1 - y0) * (H - m.t - m.b);
+    for (let x = x0; x <= x1 + 1e-9; x += xs / 5) g.appendChild(el('line', { x1: sx(x), x2: sx(x), y1: sy(y0), y2: sy(y1), stroke: 'var(--grid)', 'stroke-width': .7 }));
+    for (let y = y0; y <= y1 + 1e-9; y += ys / 5) g.appendChild(el('line', { x1: sx(x0), x2: sx(x1), y1: sy(y), y2: sy(y), stroke: 'var(--grid)', 'stroke-width': .7 }));
+    for (let x = x0; x <= x1 + 1e-9; x += xs) {
+      g.appendChild(el('line', { x1: sx(x), x2: sx(x), y1: sy(y0), y2: sy(y1), stroke: 'var(--grid-strong)' }));
+      g.appendChild(el('text', { x: sx(x), y: sy(y0) + 18, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 11.5, fill: 'var(--muted)' }, fr(x, xd)));
+    }
+    for (let y = y0; y <= y1 + 1e-9; y += ys) {
+      g.appendChild(el('line', { x1: sx(x0), x2: sx(x1), y1: sy(y), y2: sy(y), stroke: 'var(--grid-strong)' }));
+      g.appendChild(el('text', { x: sx(x0) - 8, y: sy(y) + 4, 'text-anchor': 'end', 'font-family': 'JetBrains Mono, monospace', 'font-size': 11.5, fill: 'var(--muted)' }, fr(y, yd)));
+    }
+    g.appendChild(el('line', { x1: sx(x0), x2: sx(x1), y1: sy(y0), y2: sy(y0), stroke: 'var(--ink)', 'stroke-width': 1.4 }));
+    g.appendChild(el('line', { x1: sx(x0), x2: sx(x0), y1: sy(y0), y2: sy(y1), stroke: 'var(--ink)', 'stroke-width': 1.4 }));
+    g.appendChild(el('text', { x: (sx(x0) + sx(x1)) / 2, y: H - 14, 'text-anchor': 'middle', 'font-family': 'Inter, sans-serif', 'font-size': 13.5, 'font-weight': 600, fill: 'var(--ink)' }, X.lab));
+    const ym = (sy(y0) + sy(y1)) / 2;
+    g.appendChild(el('text', { x: 16, y: ym, 'text-anchor': 'middle', transform: `rotate(-90 16 ${ym})`, 'font-family': 'Inter, sans-serif', 'font-size': 13.5, 'font-weight': 600, fill: 'var(--ink)' }, Y.lab));
+
+    const pts = state.data[state.mode];
+    const eq = $('eq'); eq.textContent = '';
+    const colorOf = (d) => state.mode === 'mousse' ? S_COL[d.S] : 'var(--data)';
+
+    // Modélisation
+    if ($('model').checked) {
+      if (state.mode === 'mousse' && xk !== 'p') {
+        eq.innerHTML = '<span class="muted">Les points ne sont pas sur une seule droite. Essayez « de F/S ».</span>';
+      } else if (pts.length >= 2) {
+        const r = regression(pts.map(X.get), pts.map(Y.get));
+        if (r) {
+          const xe = Math.min(x1, r.a > 0 ? (y1 - r.b) / r.a : x1);
+          g.appendChild(el('line', { x1: sx(0), y1: sy(r.b), x2: sx(xe), y2: sy(r.a * xe + r.b), stroke: 'var(--accent)', 'stroke-width': 2 }));
+          const sign = r.b < 0 ? '−' : '+';
+          const bTxt = Math.abs(r.b) < 0.05 ? '' : ` ${sign} ${fr(Math.abs(r.b), 1)}`;
+          if (state.mode === 'mousse') {
+            eq.innerHTML = `<span class="muted">Droite d'ajustement :</span> e = ${fr(r.a, 1)} × (F/S)${bTxt} &nbsp; <span class="muted">R² =</span> ${fr(r.r2, 4)}`;
+          } else {
+            const xl = xk === 'S' ? 'S' : 'p';
+            const bN = Math.abs(r.b * 1000) < 0.5 ? '' : ` ${r.b < 0 ? '−' : '+'} ${fr(Math.abs(r.b * 1000), 0)}`;
+            const unit = xk === 'S' ? '(F en N, S en cm²)' : '(F en N, p en bar)';
+            eq.innerHTML = `<span class="muted">Droite d'ajustement :</span> F = ${fr(r.a * 1000, 0)} × ${xl}${bN} &nbsp; <span class="muted">R² =</span> ${fr(r.r2, 4)} <span class="muted">${unit}</span>`;
+          }
+        } else {
+          eq.innerHTML = '<span class="muted">Relevez des mesures avec des valeurs différentes en abscisse.</span>';
+        }
+      } else {
+        eq.innerHTML = '<span class="muted">Relevez au moins deux mesures pour afficher la modélisation.</span>';
+      }
+    } else if (state.mode === 'mousse' && pts.length >= 3) {
+      eq.innerHTML = xk === 'p'
+        ? '<span class="muted">Toutes les plaques sur une même droite ? Cochez « Afficher la modélisation ».</span>'
+        : '<span class="muted">Chaque couleur correspond à une plaque. Comparez avec le graphique « de F/S ».</span>';
+    }
+
+    // Points
+    for (const d of pts) {
+      g.appendChild(el('circle', { cx: sx(X.get(d)), cy: sy(Y.get(d)), r: 5.5, fill: colorOf(d), stroke: 'var(--surface)', 'stroke-width': 2 }));
+    }
+    // Point courant
+    let cur;
+    if (state.mode === 'mousse') { const F = state.n * MASSE * G; cur = { F, S: state.S, e: lecture(enfoncement(state.n, state.S)) }; }
+    else cur = { S: surfDisque(state.D), p: state.p, F: forceVerin(state.p, state.D) };
+    const cx = sx(X.get(cur)), cy = sy(Y.get(cur));
+    if (cx >= sx(x0) && cx <= sx(x1)) {
+      g.appendChild(el('line', { x1: cx, x2: cx, y1: cy, y2: sy(y0), stroke: 'var(--accent)', 'stroke-dasharray': '3 3', opacity: .7 }));
+      g.appendChild(el('line', { x1: sx(x0), x2: cx, y1: cy, y2: cy, stroke: 'var(--accent)', 'stroke-dasharray': '3 3', opacity: .7 }));
+      g.appendChild(el('circle', { cx, cy, r: 7, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.2 }));
+    }
+    // Légende
+    $('legend').innerHTML = state.mode === 'mousse'
+      ? SURFACES.map((s) => `<span><i style="background:${S_COL[s]}"></i>plaque ${s} cm²</span>`).join('') + '<span><i style="background:transparent;border:2px solid var(--accent)"></i>réglage actuel</span>'
+      : '<span><i style="background:var(--data)"></i>mesures relevées</span><span><i style="background:transparent;border:2px solid var(--accent)"></i>réglage actuel</span>';
+  }
+
+  /* ================= Tableau ================= */
+  function drawTable(flash) {
+    const pts = state.data[state.mode], tb = $('tbody');
+    if (state.mode === 'mousse') {
+      $('thead').innerHTML = '<th>n°</th><th>Plaque</th><th>F (N)</th><th>S (cm²)</th><th>Enfoncement (mm)</th><th>F/S (N/cm²)</th>';
+    } else {
+      $('thead').innerHTML = '<th>n°</th><th>Ø (mm)</th><th>S (cm²)</th><th>p (bar)</th><th>F (N)</th><th>F/S (N/cm²)</th>';
+    }
+    tb.textContent = '';
+    if (!pts.length) tb.innerHTML = `<tr><td colspan="6" class="empty">Aucune mesure. Réglez l'expérience, puis cliquez sur « Relever la mesure ».</td></tr>`;
+    pts.forEach((d, i) => {
+      const tr = document.createElement('tr');
+      if (flash && i === pts.length - 1) tr.className = 'new';
+      tr.innerHTML = state.mode === 'mousse'
+        ? `<td>${i + 1}</td><td><span class="dot" style="background:${S_COL[d.S]}"></span></td><td>${fr(d.F, 0)}</td><td>${d.S}</td><td>${fr(d.e, 1)}</td><td>${fr(d.F / d.S, 3)}</td>`
+        : `<td>${i + 1}</td><td>${d.D}</td><td>${fr(d.S, 2)}</td><td>${d.p}</td><td>${fr(Math.round(d.F), 0)}</td><td>${fr(d.F / d.S, 0)}</td>`;
+      tb.appendChild(tr);
+    });
+    if (flash) { const sc = tb.closest('.tscroll'); sc.scrollTop = sc.scrollHeight; }
+    $('tCount').textContent = pts.length ? `${pts.length} mesure${pts.length > 1 ? 's' : ''}` : '';
+    $('tNote').textContent = state.mode === 'mousse'
+      ? 'F = poids des masses (g = 10 N/kg). 1 N/cm² = 10 000 Pa.'
+      : '1 bar = 10 N/cm² = 100 000 Pa. Surface du piston : S = π × D² / 4.';
+    $('bUndo').disabled = !pts.length; $('bClear').disabled = !pts.length;
+  }
+
+  /* ================= Boucle d'animation ================= */
+  function frame() {
+    let busy = false;
+    if (state.mode === 'mousse') {
+      const target = enfoncement(state.n, state.S);
+      if (Math.abs(eShown - target) > 0.05) { eShown += (target - eShown) * 0.18; busy = true; } else eShown = target;
+      drawMousse(eShown);
+    } else {
+      const target = forceVerin(state.p, state.D) >= P_CHARGE ? 60 : 0;
+      if (Math.abs(lift - target) > 0.5) { lift += Math.sign(target - lift) * 1.5; busy = true; } else lift = target;
+      drawVerin();
+    }
+    if (busy) requestAnimationFrame(frame); else animating = false;
+  }
+  let animating = false;
+  function animate() {
+    if (reduceMotion) {
+      eShown = enfoncement(state.n, state.S);
+      lift = forceVerin(state.p, state.D) >= P_CHARGE ? 60 : 0;
+      state.mode === 'mousse' ? drawMousse(eShown) : drawVerin();
+      return;
+    }
+    if (!animating) { animating = true; requestAnimationFrame(frame); }
+  }
+
+  function update() {
+    if (state.mode === 'verin') {
+      const s = $('pres');
+      s.style.setProperty('--fill', `${state.p / 2}%`);
+      $('presOut').textContent = `${state.p} bar`;
+    }
+    readouts(); animate(); drawGraph();
+  }
+
+  /* ================= Relevé ================= */
+  function record() {
+    if (state.mode === 'mousse') {
+      const F = state.n * MASSE * G, e = lecture(enfoncement(state.n, state.S));
+      state.data.mousse.push({ F, S: state.S, e, n: state.n });
+      if (Math.abs(F / state.S - 0.2) < 1e-9 && !(state.n === 2 && state.S === 50)) state.found.mousse.add(`${state.n}-${state.S}`);
+    } else {
+      const S = surfDisque(state.D), F = forceVerin(state.p, state.D);
+      state.data.verin.push({ D: state.D, S, p: state.p, F });
+      if (state.p === 100 && state.D === 63) state.found.verin = true;
+    }
+    drawGraph(); drawTable(true); drawDefi();
+  }
+
+  /* ================= Changement d'expérience ================= */
+  function setMode(m) {
+    state.mode = m;
+    $('mMousse').setAttribute('aria-pressed', String(m === 'mousse'));
+    $('mVerin').setAttribute('aria-pressed', String(m === 'verin'));
+    const isM = m === 'mousse';
+    $('gMousse').toggleAttribute('hidden', !isM); $('gVerin').toggleAttribute('hidden', isM);
+    $('ctrlMousse').hidden = !isM; $('ctrlVerin').hidden = isM; $('status').hidden = isM;
+    $('sceneTitle').textContent = isM ? 'Masses posées sur une plaque rigide et un bloc de mousse' : 'Vérin hydraulique alimenté par un groupe hydraulique';
+    $('sceneCap').textContent = isM
+      ? "La plaque rigide répartit la force des masses sur toute sa surface. La règle mesure l'enfoncement de la mousse."
+      : "L'huile sous pression pousse sur toute la face du piston : elle exerce sur lui une force pressante F, transmise à la tige.";
+    $('lead').innerHTML = isM
+      ? 'Choisissez la <b>force</b> (nombre de masses) et la <b>surface</b> (taille de la plaque), relevez l\'enfoncement de la mousse, puis cherchez ce qui le détermine vraiment.'
+      : 'Réglez la <b>pression</b> de l\'huile et le <b>diamètre</b> du piston : la force du vérin suffit-elle à soulever le godet de 2 000 kg ?';
+    segX(); readouts(); drawDefi(); drawTable(false); animate(); drawGraph();
+  }
+
+  /* ================= Événements ================= */
+  $('pres').addEventListener('input', (e) => { state.p = +e.target.value; update(); });
+  $('pres').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); record(); } });
+  $('bRec').addEventListener('click', record);
+  $('bUndo').addEventListener('click', () => { state.data[state.mode].pop(); drawGraph(); drawTable(false); });
+  $('bClear').addEventListener('click', () => { state.data[state.mode] = []; drawGraph(); drawTable(false); });
+  $('mMousse').addEventListener('click', () => setMode('mousse'));
+  $('mVerin').addEventListener('click', () => setMode('verin'));
+  $('model').addEventListener('change', drawGraph);
+
+  // Exemple de départ : les deux expériences du cours (même surface, puis même force)
+  [[1, 50], [2, 50], [3, 50], [4, 50], [2, 25], [2, 100], [2, 200]].forEach(([n, S]) => {
+    state.data.mousse.push({ F: n * MASSE * G, S, e: lecture(enfoncement(n, S)), n });
+  });
+  [[100, 40], [100, 50], [100, 63], [100, 80]].forEach(([p, D]) => {
+    state.data.verin.push({ D, S: surfDisque(D), p, F: forceVerin(p, D) });
+  });
+  eShown = enfoncement(state.n, state.S);
+  setMode('mousse');
+})();
+</script>
+
+</body>
+</html>

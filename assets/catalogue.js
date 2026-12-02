@@ -46,6 +46,7 @@ window.CATALOGUE = {
     resume: "Expériences virtuelles : mesures, tableaux et graphiques",
     citation: "Tous les modèles sont faux, mais certains sont utiles · George Box",
     elements: [
+      { type: "simulation", titre: "Pression et force pressante", desc: "Masses et mousse : découvrir p = F/S ; vérin hydraulique : F = p × S", niveau: "1re Bac Pro", icone: "🧽", fichier: "simulation-pression.html" },
       { type: "simulation", titre: "Loi de Boyle-Mariotte", desc: "Seringue ou vérin : relever p et V, tracer p en fonction de 1/V", niveau: "1re Bac Pro", icone: "💉", fichier: "simulation-boyle-mariotte.html" }
     ]
   }
