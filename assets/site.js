@@ -49,18 +49,19 @@
   window.afficherRubrique = function (cle) {
     const r = window.CATALOGUE[cle];
     const zone = document.getElementById("content");
-    const sections = TYPES.map((t) => {
-      const els = r.elements.filter((e) => e.type === t.cle);
-      if (!els.length) return "";
-      const lignes = els.map((e) => `
+    /* Une seule liste pour la rubrique ; chaque ligne indique son type (Quiz, Cours…) */
+    const ordre = (e) => TYPES.findIndex((t) => t.cle === e.type);
+    const libelle = (e) => { const t = TYPES.find((x) => x.cle === e.type); return t ? t.un.charAt(0).toUpperCase() + t.un.slice(1) : ""; };
+    const els = r.elements.slice().sort((a, b) => ordre(a) - ordre(b));
+    const lignes = els.map((e) => `
         <a class="item" href="${esc(e.fichier)}">
           <div class="ico" aria-hidden="true">${e.icone || ""}</div>
-          <div class="txt"><h3>${esc(e.titre)}</h3><p>${esc(e.desc)}</p></div>
+          <div class="txt"><span class="type type-${esc(e.type)}">${libelle(e)}</span><h3>${esc(e.titre)}</h3><p>${esc(e.desc)}</p></div>
           <div class="niv">${esc(e.niveau)}</div>
         </a>`).join("");
-      return `<section class="section"><h2>${t.titre}<span class="compte">${els.length}</span></h2><div class="liste">${lignes}</div></section>`;
-    }).join("");
-    zone.innerHTML = sections || `<div class="vide">Aucun contenu disponible pour le moment.</div>`;
+    zone.innerHTML = els.length
+      ? `<div class="liste">${lignes}</div>`
+      : `<div class="vide">Aucun contenu disponible pour le moment.</div>`;
     const picto = document.getElementById("picto");
     if (picto) picto.innerHTML = PICTO_SIMU;
     const pied = document.getElementById("citation");

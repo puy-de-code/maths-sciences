@@ -145,3 +145,13 @@ footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top:
   .boite, .item { transition: none; }
   a.boite:hover, .item:hover { transform: none; }
 }
+
+/* Type de chaque ligne : Quiz, Cours, Simulation, Document */
+.type {
+  display: inline-block; margin-bottom: 3px; font-size: 0.7rem; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase; padding: 1px 8px; border-radius: 3px;
+  color: var(--band-ink); background: var(--blue);
+}
+.type-simulation { background: var(--orange); }
+.type-cours { background: #3c8c5a; }
+.type-document { background: var(--muted); }
