@@ -1,0 +1,52 @@
+/*
+  CATALOGUE DU SITE — c'est le seul fichier à modifier pour ajouter du contenu.
+
+  Pour ajouter un élément :
+  1. Déposer le fichier (HTML ou PDF) dans le dossier de la rubrique : maths/, sciences/ ou simulations/.
+  2. Ajouter une ligne dans la liste « elements » de la rubrique, avec :
+       type  : "cours", "quiz", "simulation" ou "document"
+       titre : le titre affiché
+       desc  : une courte description
+       niveau: "1re Bac Pro", "BTS"…
+       icone : un emoji
+       fichier : le nom du fichier (sans le nom du dossier)
+
+  Les sections (Cours, Quiz, Simulations, Documents) n'apparaissent que si elles contiennent au moins un élément.
+*/
+window.CATALOGUE = {
+  maths: {
+    nom: "Mathématiques",
+    logo: "assets/logo-maths.jpg",
+    resume: "Suites, fonctions, probabilités, équations différentielles",
+    citation: "L'essence des mathématiques réside dans sa liberté · Georg Cantor",
+    elements: [
+      { type: "quiz", titre: "Les suites arithmétiques", desc: "Raison, formule explicite u_n = u1 + (n-1)r, applications", niveau: "1re Bac Pro", icone: "📐", fichier: "quiz-suites-arithmetiques.html" },
+      { type: "quiz", titre: "Suites arithmétiques : croissantes ou décroissantes", desc: "Signe de la raison r, sens de variation, cas concrets", niveau: "1re Bac Pro", icone: "📈", fichier: "quiz-suites-arithmetiques-sens.html" },
+      { type: "quiz", titre: "Équations différentielles d'ordre 1", desc: "Solution homogène, solution particulière, condition initiale", niveau: "BTS", icone: "🌡️", fichier: "quiz-edo-maintenance.html" },
+      { type: "quiz", titre: "Fonctions du second degré", desc: "Sommet, racines, signe, solveur — pelleteuse, freinage, génératrice", niveau: "BTS", icone: "🚜", fichier: "quiz-second-degre-bts.html" },
+      { type: "quiz", titre: "Fonction exponentielle", desc: "Usure d'une lame, décharge d'un condensateur, solveur", niveau: "BTS", icone: "⚙️", fichier: "quiz-exponentielle-bts.html" },
+      { type: "quiz", titre: "Probabilités conditionnelles", desc: "Arbre pondéré, tableau de Karnaugh, renversement du conditionnement", niveau: "BTS 2e année", icone: "🎲", fichier: "quiz-probabilites-conditionnelles-bts.html" }
+    ]
+  },
+
+  sciences: {
+    nom: "Sciences physiques",
+    logo: "assets/logo-sciences.png",
+    resume: "Mécanique, électricité, fluides",
+    citation: "Donnez-moi un point d'appui et je soulèverai le monde · Archimède",
+    elements: [
+      { type: "quiz", titre: "Poids et masse", desc: "Distinction masse/poids, relation P = m×g, unités N et kg", niveau: "1re Bac Pro", icone: "⚖️", fichier: "quiz-poids-masse.html" },
+      { type: "quiz", titre: "La poussée d'Archimède", desc: "Formule, flottaison, applications — bateaux, sous-marins", niveau: "1re Bac Pro", icone: "🧪", fichier: "quiz-archimede.html" }
+    ]
+  },
+
+  simulations: {
+    nom: "Simulations — Modélisations",
+    logo: null,
+    resume: "Expériences virtuelles : mesures, tableaux et graphiques",
+    citation: "Tous les modèles sont faux, mais certains sont utiles · George Box",
+    elements: [
+      { type: "simulation", titre: "Loi de Boyle-Mariotte", desc: "Seringue ou vérin : relever p et V, tracer p en fonction de 1/V", niveau: "1re Bac Pro", icone: "💉", fichier: "simulation-boyle-mariotte.html" }
+    ]
+  }
+};

@@ -2,152 +2,28 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quiz — Mathématiques</title>
-<style>
-  :root {
-    --bg: #f4f6fb; --card-bg: #ffffff; --text: #1c2330; --text-muted: #5a6270;
-    --accent: #1d6fa5; --accent-dark: #164f77; --border: #e0e4ec; --option-bg: #f8f9fc;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #14161f; --card-bg: #1d2030; --text: #eef1f7; --text-muted: #a2a8b8;
-      --accent: #4f9fd8; --accent-dark: #3a7fb0; --border: #2c3042; --option-bg: #262a3c;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #14161f; --card-bg: #1d2030; --text: #eef1f7; --text-muted: #a2a8b8;
-    --accent: #4f9fd8; --accent-dark: #3a7fb0; --border: #2c3042; --option-bg: #262a3c;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
-    display: flex; justify-content: center; padding: 24px 14px 60px; min-height: 100vh;
-  }
-  .wrap { width: 100%; max-width: 640px; }
-  .back-link {
-    display: inline-block; margin-bottom: 14px; color: var(--accent);
-    text-decoration: none; font-size: 0.9rem; font-weight: 600;
-  }
-  .back-link:hover { text-decoration: underline; }
-  header { text-align: center; margin-bottom: 26px; }
-  header h1 { font-size: clamp(1.3rem, 5vw, 1.8rem); margin: 0 0 4px; color: var(--accent-dark); }
-  header p { margin: 0; color: var(--text-muted); font-size: 0.95rem; }
-  .quiz-list { display: flex; flex-direction: column; gap: 12px; }
-  .quiz-card {
-    display: flex; align-items: center; gap: 14px; background: var(--card-bg);
-    border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
-    text-decoration: none; color: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,0.04);
-    transition: transform .12s ease, border-color .12s ease;
-  }
-  .quiz-card:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .quiz-icon {
-    font-size: 1.7rem; flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px;
-    background: var(--option-bg); display: flex; align-items: center; justify-content: center;
-  }
-  .quiz-info h2 { margin: 0 0 3px; font-size: 1.02rem; }
-  .quiz-info p { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
-  .quiz-tag {
-    margin-left: auto; font-size: 0.72rem; font-weight: 700; color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-    padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
-  }
-  .empty-note {
-    text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 20px;
-    border: 1px dashed var(--border); border-radius: 12px;
-  }
-  footer { text-align: center; color: var(--text-muted); font-size: 0.78rem; margin-top: 34px; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mathématiques — Lycée professionnel</title>
+<link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
-<div class="wrap">
-  <a href="../index.html" class="back-link">← Toutes les matières</a>
-  <header>
-    <h1>📐 Quiz — Mathématiques</h1>
-    <p>Lycée professionnel · Bac / BTS</p>
+<div class="page">
+  <a href="../index.html" class="back">← Accueil</a>
+  <header class="entete">
+    <div class="logo"><img src="../assets/logo-maths.jpg" alt="Logo Mathématiques"></div>
+    <div>
+      <h1>Mathématiques</h1>
+      <p>Lycée professionnel · Bac Pro / BTS</p>
+    </div>
   </header>
 
-  <!--
-    Pour ajouter un nouveau quiz de maths :
-    1. Crée un fichier HTML (ex: quiz-fonctions.html) dans ce dossier /maths.
-    2. Ajoute une entrée dans le tableau `quizzes` ci-dessous.
-  -->
-  <div id="content"></div>
+  <!-- Le contenu de cette page se règle dans assets/catalogue.js -->
+  <main id="content"></main>
 
-  <footer>L'essence des mathématiques réside dans sa liberté · Georg Cantor</footer>
+  <footer id="citation"></footer>
 </div>
-
-<script>
-const quizzes = [
-  {
-    title: "Les suites arithmétiques",
-    desc: "Raison, formule explicite u_n = u1 + (n-1)r, applications",
-    tag: "1re Bac Pro",
-    icon: "📐",
-    file: "quiz-suites-arithmetiques.html"
-  },
-  {
-    title: "Suites arithmétiques : croissantes ou décroissantes",
-    desc: "Signe de la raison r, sens de variation, cas concrets",
-    tag: "1re Bac Pro",
-    icon: "📈",
-    file: "quiz-suites-arithmetiques-sens.html"
-  },
-  {
-    title: "Équations différentielles d'ordre 1",
-    desc: "Solution homogène, solution particulière, condition initiale",
-    tag: "BTS",
-    icon: "🌡️",
-    file: "quiz-edo-maintenance.html"
-  },
-  {
-    title: "Fonctions du second degré",
-    desc: "Sommet, racines, signe, solveur — pelleteuse, freinage, génératrice",
-    tag: "BTS",
-    icon: "🚜",
-    file: "quiz-second-degre-bts.html"
-  },
-  {
-    title: "Fonction exponentielle",
-    desc: "Usure d'une lame, décharge d'un condensateur, solveur",
-    tag: "BTS",
-    icon: "⚙️",
-    file: "quiz-exponentielle-bts.html"
-  },
-  {
-    title: "Probabilités conditionnelles",
-    desc: "Arbre pondéré, tableau de Karnaugh, renversement du conditionnement",
-    tag: "BTS 2e année",
-    icon: "🎲",
-    file: "quiz-probabilites-conditionnelles-bts.html"
-  }
-
-];
-
-const content = document.getElementById('content');
-
-if (quizzes.length === 0) {
-  content.innerHTML = `<div class="empty-note">Aucun quiz disponible pour le moment.</div>`;
-} else {
-  const list = document.createElement('div');
-  list.className = 'quiz-list';
-  quizzes.forEach(q => {
-    const a = document.createElement('a');
-    a.className = 'quiz-card';
-    a.href = q.file;
-    a.innerHTML = `
-      <div class="quiz-icon">${q.icon}</div>
-      <div class="quiz-info">
-        <h2>${q.title}</h2>
-        <p>${q.desc}</p>
-      </div>
-      <div class="quiz-tag">${q.tag}</div>
-    `;
-    list.appendChild(a);
-  });
-  content.appendChild(list);
-}
-</script>
+<script src="../assets/catalogue.js"></script>
+<script src="../assets/site.js"></script>
+<script>afficherRubrique('maths');</script>
 </body>
 </html>
