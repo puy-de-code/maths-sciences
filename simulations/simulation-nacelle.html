@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur camion-nacelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout : le camion-nacelle en grand, les réglages et les résultats en dessous, en trois blocs A, B, C comme le problème. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #1c2433; --muted: #5a6476; --line: #dde2ea;
+  --accent: #f37825; --accent-ink: #b9530f; --blue: #284678; --data: #2f6fc0;
+  --oil: #f2c450; --metal: #c3c9d3; --metal-dark: #7c8596; --truck: #f37825; --truck-dark: #c85d16;
+  --sky: #e8f1fb; --ok: #2e8b57; --bad: #c8372d; --plate: #3d8f8a;
+  --beton: #b9bcc2; --enrobe: #4b4f57; --terre: #a9845a; --pelouse: #6fa35a; --sous-sol: #8a6b47;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+    --accent: #f68b45; --accent-ink: #ffb27c; --blue: #9db8e8; --data: #7fb0f0;
+    --oil: #d9ad3c; --metal: #5d677a; --metal-dark: #97a1b3; --truck: #e9762a; --truck-dark: #b85614;
+    --sky: #17202d; --ok: #5cc08a; --bad: #f07a6f; --plate: #4fb0aa;
+    --beton: #7d828b; --enrobe: #2e3138; --terre: #8a6a44; --pelouse: #4f7f3e; --sous-sol: #5e4a33;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+  --accent: #f68b45; --accent-ink: #ffb27c; --blue: #9db8e8; --data: #7fb0f0;
+  --oil: #d9ad3c; --metal: #5d677a; --metal-dark: #97a1b3; --truck: #e9762a; --truck-dark: #b85614;
+  --sky: #17202d; --ok: #5cc08a; --bad: #f07a6f; --plate: #4fb0aa;
+  --beton: #7d828b; --enrobe: #2e3138; --terre: #8a6a44; --pelouse: #4f7f3e; --sous-sol: #5e4a33;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px;
+}
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--data); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 4px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.scene-box { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+#scene { display: block; width: 100%; height: auto; }
+.status-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; }
+.status { font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
+.status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+
+.parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .parts { grid-template-columns: minmax(0, 1fr); } }
+.part h2 { font-family: var(--font-display); font-size: 17px; margin: 0 0 2px; }
+.part .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); }
+.part p.hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+.control { display: grid; gap: 2px; }
+.control-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.control label { font-weight: 600; font-size: 14px; }
+.control output { font: 600 18px var(--font-mono); color: var(--blue); font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) 0 var(--fill, 50%), var(--line) var(--fill, 50%) 100%); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; margin-top: -8px; background: var(--surface); border: 3px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font: 500 13.5px var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
+.seg button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sublabel { font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+.vals { margin-top: 12px; display: grid; gap: 4px; font: 500 13.5px var(--font-mono); font-variant-numeric: tabular-nums; border-top: 1px dashed var(--line); padding-top: 10px; }
+.vals div { display: flex; justify-content: space-between; gap: 10px; }
+.vals span:first-child { font-family: var(--font-body); color: var(--muted); }
+.vals .masque { color: var(--muted); font-family: var(--font-body); font-style: italic; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 14px; }
+.opts label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; font-weight: 600; }
+.opts input { accent-color: var(--accent); width: 17px; height: 17px; }
+.opts .muted { color: var(--muted); font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="index.html" class="back-link">← Simulations — Modélisations</a>
+    <p class="eyebrow">Simulation · Première Bac Pro · Pression et force pressante</p>
+    <h1>Le camion-nacelle de l'éclairage public</h1>
+    <p class="lead">Faites vos calculs sur la fiche, puis vérifiez-les ici : la flèche se lève-t-elle ? Le patin tient-il sur le sol ?</p>
+  </header>
+
+  <section class="panel" aria-label="Le camion-nacelle">
+    <div class="scene-box">
+      <svg id="scene" viewBox="0 0 760 360" role="img" aria-label="Camion-nacelle animé">
+        <defs>
+          <marker id="aF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--data)"/></marker>
+          <marker id="aP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--bad)"/></marker>
+          <pattern id="grass" width="10" height="10" patternUnits="userSpaceOnUse">
+            <rect width="10" height="10" fill="var(--pelouse)"/><path d="M2 10 L3 5 M6 10 L7 4" stroke="#3f6e33" stroke-width="1"/>
+          </pattern>
+          <pattern id="gravel" width="12" height="12" patternUnits="userSpaceOnUse">
+            <rect width="12" height="12" fill="var(--terre)"/><circle cx="3" cy="4" r="1.4" fill="#7a5c3a"/><circle cx="9" cy="9" r="1.2" fill="#c8a679"/>
+          </pattern>
+          <pattern id="asph" width="8" height="8" patternUnits="userSpaceOnUse">
+            <rect width="8" height="8" fill="var(--enrobe)"/><circle cx="2" cy="3" r=".9" fill="#777b84"/><circle cx="6" cy="6" r=".8" fill="#2a2d33"/>
+          </pattern>
+          <pattern id="conc" width="40" height="40" patternUnits="userSpaceOnUse">
+            <rect width="40" height="40" fill="var(--beton)"/><path d="M0 0 H40" stroke="#9a9ea6" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="760" height="360" fill="var(--sky)"/>
+
+        <!-- Lampadaire -->
+        <line x1="700" y1="300" x2="700" y2="40" stroke="#6b7280" stroke-width="6"/>
+        <path d="M700 44 Q700 30 680 30 L650 30" fill="none" stroke="#6b7280" stroke-width="5"/>
+        <rect x="624" y="27" width="34" height="9" rx="3" fill="#ffd24a"/>
+
+        <!-- Sol -->
+        <rect id="ground" x="0" y="300" width="760" height="60" fill="url(#conc)"/>
+        <line x1="0" y1="300" x2="760" y2="300" stroke="var(--ink)" stroke-width="1.2"/>
+        <text id="groundLbl" x="748" y="350" text-anchor="end" font-family="Inter, sans-serif" font-size="12.5" font-weight="600" fill="#fff">Dalle en béton</text>
+
+        <!-- Camion (pivote légèrement en cas d'enfoncement) -->
+        <g id="truck">
+          <!-- Roues -->
+          <g id="wheels">
+            <circle cx="300" cy="278" r="22" fill="#24272e"/><circle cx="300" cy="278" r="9" fill="#8d939d"/>
+            <circle cx="560" cy="278" r="22" fill="#24272e"/><circle cx="560" cy="278" r="9" fill="#8d939d"/>
+          </g>
+          <!-- Châssis, plateau, cabine -->
+          <rect x="250" y="246" width="390" height="16" fill="#3a3f48"/>
+          <rect x="250" y="226" width="300" height="20" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.2"/>
+          <path d="M560 262 V196 H622 L652 228 V262 Z" fill="var(--truck)" stroke="var(--ink)" stroke-width="1.4"/>
+          <path d="M572 204 H617 L640 228 H572 Z" fill="#cfe5f7" stroke="var(--ink)" stroke-width="1"/>
+          <!-- Stabilisateurs -->
+          <g id="stabAr">
+            <rect x="262" y="252" width="12" height="38" fill="var(--metal-dark)" stroke="var(--ink)" stroke-width="1"/>
+          </g>
+          <g id="stabAv">
+            <rect x="526" y="252" width="12" height="38" fill="var(--metal-dark)" stroke="var(--ink)" stroke-width="1"/>
+          </g>
+          <!-- Tourelle -->
+          <rect x="300" y="206" width="54" height="20" rx="3" fill="#4a505b"/>
+          <!-- Flèche + vérin (pivot en 327,206) -->
+          <g id="vérinG">
+            <line id="cylBody" x1="345" y1="222" x2="380" y2="190" stroke="var(--blue)" stroke-width="13" stroke-linecap="round"/>
+            <line id="cylRod" x1="380" y1="190" x2="395" y2="176" stroke="var(--metal-dark)" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <g id="boom">
+            <rect x="0" y="-8" width="300" height="16" rx="5" fill="var(--truck)" stroke="var(--ink)" stroke-width="1.3"/>
+            <rect x="0" y="-3" width="300" height="3" fill="var(--truck-dark)"/>
+            <!-- Nacelle (reste horizontale) -->
+            <g id="basket">
+              <rect x="-16" y="-2" width="44" height="30" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+              <line x1="-16" y1="10" x2="28" y2="10" stroke="var(--ink)" stroke-width="1"/>
+              <circle cx="6" cy="-14" r="7" fill="#f2c9a0" stroke="var(--ink)" stroke-width="1"/>
+              <path d="M-1 -20 Q6 -28 13 -20 Z" fill="#ffd24a" stroke="var(--ink)" stroke-width=".8"/>
+              <rect x="0" y="-7" width="12" height="14" rx="3" fill="var(--truck)" stroke="var(--ink)" stroke-width="1"/>
+            </g>
+          </g>
+          <circle cx="327" cy="206" r="5" fill="var(--ink)"/>
+        </g>
+
+        <!-- Patins + plaques (dessinés dans la scène, hors du groupe qui pivote) -->
+        <g id="pads"></g>
+
+        <!-- Forces sur la flèche -->
+        <line id="arrF" x1="0" y1="0" x2="0" y2="0" stroke="var(--data)" stroke-width="4" marker-end="url(#aF)"/>
+        <text id="arrFt" x="0" y="0" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="var(--data)">F</text>
+
+        <!-- Manomètre du circuit hydraulique -->
+        <g transform="translate(212 150)">
+          <circle r="34" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.2"/>
+          <g id="gTicks"></g>
+          <line id="needle" x1="0" y1="0" x2="0" y2="-26" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+          <circle r="3.2" fill="var(--ink)"/>
+          <text y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--muted)">bar</text>
+          <text id="gaugeTxt" y="-44" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="var(--ink)">100 bar</text>
+        </g>
+        <path d="M246 150 H300 Q310 150 316 160 L345 214" fill="none" stroke="var(--metal-dark)" stroke-width="5"/>
+
+        <!-- Zoom sur le patin arrière -->
+        <g transform="translate(14 16)">
+          <rect x="0" y="0" width="150" height="128" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="75" y="18" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="var(--muted)">vu de dessus</text>
+          <g id="topView" transform="translate(75 72)"></g>
+        </g>
+      </svg>
+    </div>
+    <div class="status-row">
+      <p class="status" id="stLift"></p>
+      <p class="status" id="stGround"></p>
+    </div>
+  </section>
+
+  <div class="opts">
+    <label><input type="checkbox" id="showVals"> Afficher les valeurs calculées</label>
+    <span class="muted">Cochez seulement après avoir fait vos calculs sur la fiche.</span>
+  </div>
+
+  <div class="parts">
+    <!-- Partie A -->
+    <section class="panel part" aria-labelledby="hA">
+      <span class="tag">Partie A</span>
+      <h2 id="hA">Le vérin de levage</h2>
+      <p class="hint">Piston Ø 80 mm. Pour lever la flèche et la nacelle chargée, le vérin doit exercer 85 000 N.</p>
+      <div class="control">
+        <div class="control-row"><label for="pres">Pression dans le vérin</label><output id="presOut" for="pres">100 bar</output></div>
+        <input type="range" id="pres" min="0" max="200" step="1" value="100">
+      </div>
+      <div class="vals" id="valsA"></div>
+    </section>
+
+    <!-- Partie B -->
+    <section class="panel part" aria-labelledby="hB">
+      <span class="tag">Partie B</span>
+      <h2 id="hB">Le sol sous le patin</h2>
+      <p class="hint">Le stabilisateur le plus chargé appuie avec 22 000 N. Son patin est un disque de Ø 200 mm.</p>
+      <div class="sublabel" id="lblSol">Nature du sol</div>
+      <div class="seg" role="group" aria-labelledby="lblSol" id="segSol"></div>
+      <div class="vals" id="valsB"></div>
+    </section>
+
+    <!-- Partie C -->
+    <section class="panel part" aria-labelledby="hC">
+      <span class="tag">Partie C</span>
+      <h2 id="hC">La plaque de répartition</h2>
+      <p class="hint">On peut glisser une plaque carrée sous chaque patin pour augmenter la surface d'appui.</p>
+      <div class="sublabel" id="lblPl">Plaque sous le patin</div>
+      <div class="seg" role="group" aria-labelledby="lblPl" id="segPl"></div>
+      <div class="vals" id="valsC"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const fr = (x, d) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; return e; };
+
+  /* ---------- Données du problème ---------- */
+  const D_PISTON = 0.08;                                   // m
+  const S_PISTON = Math.PI * D_PISTON ** 2 / 4;            // m²
+  const F_BESOIN = 85000;                                  // N
+  const F_PATIN = 22000;                                   // N
+  const S_PATIN = Math.PI * 0.2 ** 2 / 4;                  // m²
+  const SOLS = [
+    { k: 'beton', nom: 'Dalle en béton', adm: 10, fill: 'url(#conc)' },
+    { k: 'enrobe', nom: 'Enrobé', adm: 5, fill: 'url(#asph)' },
+    { k: 'terre', nom: 'Terre compacte', adm: 2, fill: 'url(#gravel)' },
+    { k: 'pelouse', nom: 'Pelouse', adm: 1, fill: 'url(#grass)' }
+  ];
+  const PLAQUES = [0, 40, 50, 60];                         // côté en cm (0 = sans plaque)
+
+  const st = { p: 100, sol: 'beton', plaque: 0, show: false };
+  let angle = 10, sink = 0;                                // état animé
+
+  /* ---------- Boutons ---------- */
+  function seg(id, items, cur, pick) {
+    const box = $(id); box.textContent = '';
+    items.forEach(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+      b.setAttribute('aria-pressed', String(v === cur()));
+      b.addEventListener('click', () => { pick(v); [...box.children].forEach((c, i) => c.setAttribute('aria-pressed', String(items[i][0] === cur()))); update(); });
+      box.appendChild(b);
+    });
+  }
+  seg('segSol', SOLS.map((s) => [s.k, s.nom]), () => st.sol, (v) => { st.sol = v; });
+  seg('segPl', PLAQUES.map((c) => [c, c ? `${c} × ${c} cm` : 'Aucune']), () => st.plaque, (v) => { st.plaque = v; });
+
+  /* ---------- Manomètre 0–250 bar ---------- */
+  const gA = (p) => (210 - 240 * Math.min(p / 250, 1.02)) * Math.PI / 180;
+  for (let i = 0; i <= 25; i++) {
+    const p = i * 10, a = gA(p), maj = i % 5 === 0;
+    $('gTicks').appendChild(el('line', { x1: 31 * Math.cos(a), y1: -31 * Math.sin(a), x2: (maj ? 23 : 27) * Math.cos(a), y2: -(maj ? 23 : 27) * Math.sin(a), stroke: 'var(--ink)', 'stroke-width': maj ? 1.4 : .7 }));
+    if (p % 100 === 0) $('gTicks').appendChild(el('text', { x: 15 * Math.cos(a), y: -15 * Math.sin(a) + 3, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 8, fill: 'var(--ink)' }, p));
+  }
+
+  /* ---------- Calculs ---------- */
+  const calc = () => {
+    const F = st.p * 1e5 * S_PISTON;
+    const S = st.plaque ? (st.plaque / 100) ** 2 : S_PATIN;
+    const pSol = F_PATIN / S;
+    const sol = SOLS.find((s) => s.k === st.sol);
+    return { F, lifts: F >= F_BESOIN, S, pSol, sol, stable: pSol <= sol.adm * 1e5 };
+  };
+
+  /* ---------- Dessin ---------- */
+  function drawScene(c) {
+    // Sol
+    $('ground').setAttribute('fill', c.sol.fill);
+    $('groundLbl').textContent = c.sol.nom + ` (${c.sol.adm} bar admissibles)`;
+    // Flèche
+    const piv = { x: 327, y: 206 }, a = angle * Math.PI / 180;
+    $('boom').setAttribute('transform', `translate(${piv.x} ${piv.y}) rotate(${-angle})`);
+    $('basket').setAttribute('transform', `translate(300 0) rotate(${angle}) translate(0 -28)`);
+    // Vérin : du pied (345,222) au point d'attache sur la flèche (à 80 px du pivot)
+    const ax = piv.x + 80 * Math.cos(a), ay = piv.y - 80 * Math.sin(a) + 6;
+    const bx = 345, by = 222, mx = bx + (ax - bx) * 0.55, my = by + (ay - by) * 0.55;
+    $('cylBody').setAttribute('x1', bx); $('cylBody').setAttribute('y1', by);
+    $('cylBody').setAttribute('x2', mx); $('cylBody').setAttribute('y2', my);
+    $('cylRod').setAttribute('x1', mx); $('cylRod').setAttribute('y1', my);
+    $('cylRod').setAttribute('x2', ax); $('cylRod').setAttribute('y2', ay);
+    // Flèche de force F (le long du vérin)
+    const len = Math.min(110, 10 + c.F / 100000 * 70);
+    const ux = (ax - bx), uy = (ay - by), n = Math.hypot(ux, uy);
+    $('arrF').setAttribute('x1', ax + 6); $('arrF').setAttribute('y1', ay);
+    $('arrF').setAttribute('x2', ax + 6 + ux / n * len); $('arrF').setAttribute('y2', ay + uy / n * len);
+    $('arrFt').setAttribute('x', ax + 22 + ux / n * len); $('arrFt').setAttribute('y', ay + uy / n * len);
+    $('arrFt').textContent = st.show ? `F = ${fr(Math.round(c.F), 0)} N` : 'F';
+    // Manomètre
+    const g = gA(st.p);
+    $('needle').setAttribute('x2', 25 * Math.cos(g)); $('needle').setAttribute('y2', -25 * Math.sin(g));
+    $('gaugeTxt').textContent = `${st.p} bar`;
+    // Basculement du camion si le patin arrière s'enfonce
+    $('truck').setAttribute('transform', `rotate(${-sink * 0.12} 560 300) translate(0 ${sink * 0.15})`);
+    // Patins et plaques
+    const pads = $('pads'); pads.textContent = '';
+    [[268, true], [532, false]].forEach(([x, rear]) => {
+      const s = rear ? sink : 0;
+      const yTop = 290 + s * 0.3 + (rear ? sink * 0.15 : 0);
+      if (st.plaque) {
+        const w = st.plaque * 1.3;
+        pads.appendChild(el('rect', { x: x - w / 2, y: 300 + s - 5, width: w, height: 5, fill: 'var(--plate)', stroke: 'var(--ink)', 'stroke-width': 1 }));
+      }
+      if (rear && s > 0.5) {
+        pads.appendChild(el('path', { d: `M${x - 22} 300 Q${x} ${300 + s * 1.3} ${x + 22} 300`, fill: 'var(--sous-sol)', stroke: 'var(--ink)', 'stroke-width': .8 }));
+      }
+      pads.appendChild(el('rect', { x: x - 13, y: yTop, width: 26, height: 300 - yTop + s - (st.plaque ? 5 : 0), fill: '#2b2f36' }));
+    });
+    // Vue de dessus : patin Ø 200 mm et plaque (échelle 0,13 px/mm)
+    const tv = $('topView'); tv.textContent = '';
+    if (st.plaque) {
+      const w = st.plaque * 10 * 0.13;
+      tv.appendChild(el('rect', { x: -w / 2, y: -w / 2, width: w, height: w, fill: 'var(--plate)', opacity: .85, stroke: 'var(--ink)', 'stroke-width': 1 }));
+    }
+    tv.appendChild(el('circle', { r: 200 * 0.13 / 2, fill: '#2b2f36' }));
+    tv.appendChild(el('text', { y: 50, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 10.5, fill: 'var(--muted)' },
+      st.plaque ? `plaque ${st.plaque} × ${st.plaque} cm` : 'patin Ø 200 mm'));
+  }
+
+  function drawText(c) {
+    const lA = $('stLift'), lB = $('stGround');
+    lA.className = 'status ' + (c.lifts ? 'ok' : 'bad');
+    lA.textContent = c.lifts ? 'La flèche se lève : F suffit.' : 'La flèche ne se lève pas : F est insuffisante.';
+    lB.className = 'status ' + (c.stable ? 'ok' : 'bad');
+    lB.textContent = c.stable ? 'Le patin tient : le sol supporte la pression.' : 'Le patin s\'enfonce : risque de basculement !';
+    const hide = '<span class="masque">calculez-la sur la fiche</span>';
+    $('valsA').innerHTML = `
+      <div><span>Surface du piston</span><span>${st.show ? fr(S_PISTON, 6) + ' m²' : hide}</span></div>
+      <div><span>Pression</span><span>${fr(st.p * 1e5, 0)} Pa</span></div>
+      <div><span>Force F du vérin</span><span>${st.show ? fr(Math.round(c.F), 0) + ' N' : hide}</span></div>
+      <div><span>Force nécessaire</span><span>85 000 N</span></div>`;
+    $('valsB').innerHTML = `
+      <div><span>Surface d'appui</span><span>${st.show ? fr(c.S, 4) + ' m²' : hide}</span></div>
+      <div><span>Pression sur le sol</span><span>${st.show ? fr(c.pSol / 1e5, 2) + ' bar' : hide}</span></div>
+      <div><span>Pression admissible</span><span>${c.sol.adm} bar</span></div>`;
+    $('valsC').innerHTML = st.plaque
+      ? `<div><span>Surface de la plaque</span><span>${st.show ? fr(c.S, 2) + ' m²' : hide}</span></div>
+         <div><span>Pression sur le sol</span><span>${st.show ? fr(c.pSol, 0) + ' Pa' : hide}</span></div>`
+      : `<div><span class="masque">Aucune plaque : le patin appuie directement sur le sol.</span></div>`;
+    const s = $('pres'); s.style.setProperty('--fill', `${st.p / 2}%`); $('presOut').textContent = `${st.p} bar`;
+  }
+
+  /* ---------- Animation ---------- */
+  let running = false;
+  function step() {
+    const c = calc();
+    const tA = c.lifts ? 30 : 10, tS = c.stable ? 0 : 18;
+    let busy = false;
+    if (Math.abs(angle - tA) > 0.2) { angle += Math.sign(tA - angle) * Math.min(0.8, Math.abs(tA - angle)); busy = true; } else angle = tA;
+    if (Math.abs(sink - tS) > 0.2) { sink += Math.sign(tS - sink) * 0.6; busy = true; } else sink = tS;
+    drawScene(c);
+    if (busy) requestAnimationFrame(step); else running = false;
+  }
+  function update() {
+    const c = calc();
+    drawText(c);
+    if (reduce) { angle = c.lifts ? 30 : 10; sink = c.stable ? 0 : 18; drawScene(c); return; }
+    drawScene(c);
+    if (!running) { running = true; requestAnimationFrame(step); }
+  }
+
+  $('pres').addEventListener('input', (e) => { st.p = +e.target.value; update(); });
+  $('showVals').addEventListener('change', (e) => { st.show = e.target.checked; update(); });
+  update();
+})();
+</script>
+</body>
+</html>
