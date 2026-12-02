@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur Boyle-Mariotte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout : paillasse de TP — l'expérience à gauche, le graphique et le tableau de mesures à droite. */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #1c2433;
+  --muted: #5a6476;
+  --line: #dde2ea;
+  --accent: #f37825;          /* orange de la charte */
+  --accent-ink: #b9530f;
+  --blue: #284678;            /* bleu de la charte */
+  --data: #2f6fc0;
+  --gas: #dce8f7;
+  --particle: #3a72bf;
+  --glass: #f2f6fb;
+  --metal: #c3c9d3;
+  --metal-dark: #7c8596;
+  --instr: #2a3140;
+  --lcd-bg: #0f141b;
+  --lcd: #a6ea7e;
+  --grid: #e7ebf1;
+  --grid-strong: #cfd6e1;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+    --accent: #f68b45; --accent-ink: #ffb27c; --blue: #9db8e8; --data: #7fb0f0;
+    --gas: #1d2c42; --particle: #86b6f2; --glass: #1c2533; --metal: #5d677a; --metal-dark: #97a1b3;
+    --instr: #0b0f15; --lcd-bg: #070a0e; --lcd: #a6ea7e; --grid: #222a37; --grid-strong: #323c4c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+  --accent: #f68b45; --accent-ink: #ffb27c; --blue: #9db8e8; --data: #7fb0f0;
+  --gas: #1d2c42; --particle: #86b6f2; --glass: #1c2533; --metal: #5d677a; --metal-dark: #97a1b3;
+  --instr: #0b0f15; --lcd-bg: #070a0e; --lcd: #a6ea7e; --grid: #222a37; --grid-strong: #323c4c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 18px;
+}
+
+/* En-tête */
+.top {
+  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px;
+}
+.eyebrow {
+  font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent-ink); margin: 0 0 4px;
+}
+h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px);
+  line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.01em;
+}
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 62ch; }
+.lead b { color: var(--ink); font-weight: 600; }
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--data); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+
+/* Boutons segmentés */
+.seg {
+  display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface);
+  border: 1px solid var(--line); gap: 2px;
+}
+.seg button {
+  font: 500 14px var(--font-body); color: var(--muted); background: transparent; border: 0;
+  padding: 7px 14px; border-radius: 7px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--blue); color: var(--surface); }
+.seg button:focus-visible, .btn:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+/* Grille principale */
+.grid {
+  display: grid; gap: 18px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-areas: "bench graph" "bench table";
+  align-items: start;
+}
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; min-width: 0;
+}
+.bench { grid-area: bench; display: grid; gap: 14px; }
+.graph { grid-area: graph; }
+.tablep { grid-area: table; }
+@media (max-width: 920px) {
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bench" "graph" "table"; }
+}
+.panel-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+}
+h2 {
+  font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0;
+}
+.pill {
+  font: 500 12.5px var(--font-mono); color: var(--accent-ink);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+}
+
+/* Scène */
+.scene-box { border-radius: 10px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+#scene { display: block; width: 100%; height: auto; }
+.cap { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* Curseur */
+.control { display: grid; gap: 6px; }
+.control-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.control label { font-weight: 600; }
+.control output { font: 600 18px var(--font-mono); color: var(--blue); font-variant-numeric: tabular-nums; }
+.sub { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) 0 var(--fill, 100%), var(--line) var(--fill, 100%) 100%);
+}
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; margin-top: -8px;
+  background: var(--surface); border: 3px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent);
+}
+
+/* Lectures */
+.readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ro { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+.ro span { display: block; font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.ro strong { font: 600 19px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ro small { font: 500 12px var(--font-mono); color: var(--muted); margin-left: 3px; }
+.ro.const { border-color: var(--accent); }
+@media (max-width: 480px) { .ro strong { font-size: 16px; } }
+
+/* Actions */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  font: 500 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.btn:hover { border-color: var(--metal-dark); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn:disabled { opacity: .45; cursor: default; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.opts input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Graphique */
+#graph { display: block; width: 100%; height: auto; margin-top: 8px; }
+.eq {
+  margin: 6px 0 0; font: 500 14px var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums;
+  min-height: 1.5em;
+}
+.eq .muted { color: var(--muted); font-family: var(--font-body); }
+
+/* Tableau */
+.tscroll { overflow: auto; max-height: 330px; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th {
+  position: sticky; top: 0; background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--muted);
+}
+th:first-child, td:first-child { text-align: center; color: var(--muted); }
+td { font: 500 14px var(--font-mono); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr.new td { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: color-mix(in srgb, var(--accent) 22%, transparent); } to { background: transparent; } }
+.empty { padding: 18px; text-align: center; color: var(--muted); font-size: 14px; }
+.note { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  tbody tr.new td { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <a href="index.html" class="back-link">← Simulations et modélisations</a>
+      <p class="eyebrow">Simulation · Première Bac Pro · Mécanique des fluides</p>
+      <h1>Loi de Boyle-Mariotte</h1>
+      <p class="lead">Enfoncez le piston avec le curseur, relevez la pression, puis observez le nuage de points.
+        La <b>température</b> et la <b>quantité d'air</b> restent constantes.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Choix du montage">
+      <button type="button" id="mSer" aria-pressed="true">Seringue</button>
+      <button type="button" id="mVer" aria-pressed="false">Vérin pneumatique</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- ============ EXPÉRIENCE ============ -->
+    <section class="panel bench" aria-labelledby="sceneTitle">
+      <div class="panel-head">
+        <h2 id="sceneTitle">Seringue reliée à un capteur de pression</h2>
+        <span class="pill">θ = 20 °C · constante</span>
+      </div>
+
+      <div class="scene-box">
+        <svg id="scene" viewBox="0 0 740 250" role="img" aria-label="Schéma animé de l'expérience">
+          <defs>
+            <clipPath id="clipSer"><rect id="clipSerR" x="137" y="126" width="300" height="68"/></clipPath>
+            <clipPath id="clipVer"><rect id="clipVerR" x="130" y="122" width="300" height="76"/></clipPath>
+            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="var(--metal)"/>
+              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--metal-dark)" stroke-width="1.4"/>
+            </pattern>
+            <marker id="arrowA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/>
+            </marker>
+          </defs>
+
+          <!-- ===== Seringue ===== -->
+          <g id="gSer">
+            <!-- Capteur -->
+            <text x="70" y="16" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="var(--muted)">capteur de pression</text>
+            <rect x="12" y="24" width="116" height="90" rx="10" fill="var(--instr)"/>
+            <rect x="20" y="33" width="100" height="44" rx="4" fill="var(--lcd-bg)"/>
+            <text id="lcdSer" x="113" y="64" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="22" font-weight="600" fill="var(--lcd)">1010</text>
+            <text x="113" y="100" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#c9d1dc">hPa</text>
+            <circle cx="28" cy="96" r="5" fill="#58606f"/>
+            <!-- Tuyau souple reliant la seringue au capteur -->
+            <rect x="39" y="114" width="14" height="10" rx="2" fill="var(--metal-dark)"/>
+            <path id="tubePath" d="M124 160 H114 Q102 160 102 174 V206 Q102 228 80 228 H68 Q46 228 46 206 V122" fill="none" stroke="var(--metal-dark)" stroke-width="11" stroke-linecap="round"/>
+            <path d="M124 160 H114 Q102 160 102 174 V206 Q102 228 80 228 H68 Q46 228 46 206 V122" fill="none" stroke="var(--gas)" stroke-width="6"/>
+            <g id="partTube"></g>
+            <path d="M74 234 V242 H110" fill="none" stroke="var(--muted)" stroke-width=".8"/>
+            <text x="114" y="246" font-family="Inter, sans-serif" font-size="12" fill="var(--muted)">tuyau : 3,0 mL d'air</text>
+            <!-- Embout -->
+            <rect x="122" y="153" width="15" height="14" rx="2" fill="var(--glass)" stroke="var(--ink)" stroke-width="1.5"/>
+            <!-- Corps -->
+            <rect x="136" y="125" width="334" height="70" rx="5" fill="var(--glass)" stroke="var(--ink)" stroke-width="2"/>
+            <rect id="gasSer" x="137" y="126" width="300" height="68" fill="var(--gas)"/>
+            <g id="partSer" clip-path="url(#clipSer)"></g>
+            <g id="gradSer"></g>
+            <rect x="470" y="108" width="8" height="104" rx="2" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.5"/>
+            <!-- Piston -->
+            <g id="pistonSer">
+              <rect x="0" y="126" width="9" height="68" fill="#2b2f36"/>
+              <rect x="9" y="131" width="6" height="58" fill="var(--metal-dark)"/>
+              <rect x="15" y="152" width="262" height="16" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.2"/>
+              <rect x="277" y="116" width="11" height="88" rx="3" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.5"/>
+              <line x1="335" y1="160" x2="296" y2="160" stroke="var(--accent)" stroke-width="4" marker-end="url(#arrowA)"/>
+            </g>
+            <text id="lblAir" x="200" y="230" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="var(--data)">air enfermé</text>
+          </g>
+
+          <!-- ===== Vérin ===== -->
+          <g id="gVer" hidden>
+            <!-- Manomètre -->
+            <text x="195" y="12" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="var(--muted)">manomètre (pression absolue)</text>
+            <line x1="195" y1="86" x2="195" y2="112" stroke="var(--metal-dark)" stroke-width="8"/>
+            <line x1="195" y1="86" x2="195" y2="112" stroke="var(--gas)" stroke-width="3.2"/>
+            <circle cx="195" cy="52" r="36" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.5"/>
+            <g id="gaugeTicks"></g>
+            <line id="needle" x1="195" y1="52" x2="195" y2="24" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="195" cy="52" r="3.5" fill="var(--ink)"/>
+            <text x="195" y="78" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--muted)">bar</text>
+            <!-- Afficheur -->
+            <rect x="250" y="24" width="140" height="56" rx="8" fill="var(--instr)"/>
+            <rect x="259" y="32" width="122" height="40" rx="4" fill="var(--lcd-bg)"/>
+            <text id="lcdVer" x="338" y="60" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="21" font-weight="600" fill="var(--lcd)">1,013</text>
+            <text x="374" y="60" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#c9d1dc">bar</text>
+            <!-- Corps du vérin -->
+            <rect x="110" y="110" width="20" height="100" fill="url(#hatch)" stroke="var(--ink)" stroke-width="1.5"/>
+            <rect x="130" y="110" width="320" height="12" fill="url(#hatch)" stroke="var(--ink)" stroke-width="1.5"/>
+            <rect x="130" y="198" width="320" height="12" fill="url(#hatch)" stroke="var(--ink)" stroke-width="1.5"/>
+            <rect id="gasVer" x="130" y="122" width="300" height="76" fill="var(--gas)"/>
+            <g id="partVer" clip-path="url(#clipVer)"></g>
+            <!-- Orifice raccordé au manomètre -->
+            <rect x="190" y="110" width="10" height="12" fill="var(--gas)"/>
+            <!-- Nez -->
+            <rect x="450" y="110" width="26" height="40" fill="url(#hatch)" stroke="var(--ink)" stroke-width="1.5"/>
+            <rect x="450" y="170" width="26" height="40" fill="url(#hatch)" stroke="var(--ink)" stroke-width="1.5"/>
+            <!-- Axe -->
+            <line x1="100" y1="160" x2="735" y2="160" stroke="var(--muted)" stroke-width=".8" stroke-dasharray="14 3 2 3"/>
+            <!-- Piston + tige + charge -->
+            <g id="pistonVer">
+              <rect x="0" y="122" width="18" height="76" fill="url(#hatch)" stroke="var(--ink)" stroke-width="1.5"/>
+              <rect x="6" y="122" width="6" height="4" fill="#2b2f36"/>
+              <rect x="6" y="194" width="6" height="4" fill="#2b2f36"/>
+              <rect x="18" y="150" width="222" height="20" fill="var(--glass)" stroke="var(--ink)" stroke-width="1.5"/>
+              <rect x="240" y="128" width="14" height="64" rx="2" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.5"/>
+              <line x1="300" y1="160" x2="262" y2="160" stroke="var(--accent)" stroke-width="4" marker-end="url(#arrowA)"/>
+              <text x="282" y="148" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="var(--accent-ink)">F</text>
+            </g>
+            <!-- Cote de la chambre -->
+            <line id="coteVer" x1="130" y1="226" x2="430" y2="226" stroke="var(--blue)" stroke-width="1.2" marker-start="url(#arrowB)" marker-end="url(#arrowB)"/>
+            <text id="coteVerT" x="280" y="243" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="var(--blue)">L = 100 mm</text>
+          </g>
+          <defs>
+            <marker id="arrowB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 1 L10 5 L0 9 z" fill="var(--blue)"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+      <p class="cap" id="sceneCap">À température constante, les molécules d'air gardent la même vitesse : en réduisant le volume, on les serre davantage et elles frappent plus souvent les parois.</p>
+
+      <div class="control">
+        <div class="control-row">
+          <label for="vol">Volume d'air enfermé <i>V</i></label>
+          <output id="volOut" for="vol">63,0 mL</output>
+        </div>
+        <input type="range" id="vol" min="33" max="63" step="0.1" value="63" aria-describedby="volSub">
+        <div class="sub" id="volSub">Lecture seringue 60,0 mL + tuyau 3,0 mL</div>
+      </div>
+
+      <div class="readouts">
+        <div class="ro"><span>Volume V</span><strong id="roV">63,0</strong><small id="roVu">mL</small></div>
+        <div class="ro"><span>Pression p</span><strong id="roP">1 010</strong><small id="roPu">hPa</small></div>
+        <div class="ro const"><span>Produit p × V</span><strong id="roPV">63 630</strong><small id="roPVu">hPa·mL</small></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="bRec">Relever la mesure</button>
+        <button type="button" class="btn" id="bUndo">Annuler la dernière</button>
+        <button type="button" class="btn" id="bClear">Vider le tableau</button>
+        <button type="button" class="btn" id="bClass">Mesures de la classe</button>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="noise"> Incertitude de mesure (± 0,5 %)</label>
+      </div>
+    </section>
+
+    <!-- ============ GRAPHIQUE ============ -->
+    <section class="panel graph" aria-labelledby="gTitle">
+      <div class="panel-head">
+        <h2 id="gTitle">Graphique</h2>
+        <div class="seg" role="group" aria-label="Grandeur en abscisse">
+          <button type="button" id="xInv" aria-pressed="true">p en fonction de 1/V</button>
+          <button type="button" id="xV" aria-pressed="false">p en fonction de V</button>
+        </div>
+      </div>
+      <svg id="graph" viewBox="0 0 600 380" role="img" aria-label="Nuage de points des mesures"></svg>
+      <div class="opts"><label><input type="checkbox" id="model"> Afficher la modélisation</label></div>
+      <p class="eq" id="eq"></p>
+    </section>
+
+    <!-- ============ TABLEAU ============ -->
+    <section class="panel tablep" aria-labelledby="tTitle">
+      <div class="panel-head">
+        <h2 id="tTitle">Tableau de mesures</h2>
+        <span class="sub" id="tCount"></span>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="tNote"></p>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const fr = (x, d) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  /* ---------- Modèles physiques ---------- */
+  const S_VERIN = Math.PI * 5 * 5 / 4;          // cm², alésage Ø 50 mm
+  const MODES = {
+    seringue: {
+      title: 'Seringue reliée à un capteur de pression',
+      cap: "À température constante, les molécules d'air gardent la même vitesse : en réduisant le volume, on les serre davantage et elles frappent plus souvent les parois.",
+      Vmin: 33, Vmax: 63, step: 0.1, k: 63630,
+      Vu: 'mL', pu: 'hPa', invU: 'mL⁻¹', pvU: 'hPa·mL',
+      dV: 1, dP: 0, dInv: 4, dPV: 0,
+      axes: { inv: [0, 0.035, 0.005, 3], V: [0, 70, 10, 0], p: [0, 2250, 250, 0] },
+      sub: (V) => `Lecture seringue ${fr(V - 3, 1)} mL + tuyau 3,0 mL`
+    },
+    verin: {
+      title: 'Vérin pneumatique, orifice fermé, relié à un manomètre',
+      cap: "L'orifice du vérin est fermé : l'air de la chambre ne peut pas s'échapper. Une force extérieure F enfonce la tige et comprime l'air.",
+      Vmin: Math.round(S_VERIN * 4 * 10) / 10, Vmax: Math.round(S_VERIN * 10 * 10) / 10, step: 0.1,
+      k: 1.013 * S_VERIN * 10,
+      Vu: 'cm³', pu: 'bar', invU: 'cm⁻³', pvU: 'bar·cm³',
+      dV: 1, dP: 3, dInv: 5, dPV: 1,
+      axes: { inv: [0, 0.014, 0.002, 3], V: [0, 220, 20, 0], p: [0, 3, 0.5, 1] },
+      sub: (V) => `Chambre de longueur L = ${fr(V / S_VERIN * 10, 1)} mm, alésage Ø 50 mm (S = ${fr(S_VERIN, 2)} cm²)`
+    }
+  };
+  const CLASS_DATA = [[63, 1010], [58.4, 1090], [54, 1178], [49.3, 1290], [44.8, 1419], [35.4, 1800]];
+
+  let mode = 'seringue';
+  let xKey = 'inv';
+  const data = { seringue: CLASS_DATA.map(([V, p]) => ({ V, p })), verin: [] };
+  const fromClass = { seringue: true, verin: false };
+  let V = 63;
+
+  const pOf = (v) => MODES[mode].k / v;
+
+  /* ---------- Graduations de la seringue ---------- */
+  (function buildGrad() {
+    const g = $('gradSer');
+    for (let v = 0; v <= 60; v += 2) {
+      const x = 140 + 5 * v;
+      const major = v % 10 === 0;
+      const l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', x); l.setAttribute('x2', x);
+      l.setAttribute('y1', 125); l.setAttribute('y2', major ? 138 : 132);
+      l.setAttribute('stroke', 'var(--ink)'); l.setAttribute('stroke-width', major ? 1.3 : .8);
+      g.appendChild(l);
+      if (major) {
+        const t = document.createElementNS(NS, 'text');
+        t.setAttribute('x', x); t.setAttribute('y', 118); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-family', 'JetBrains Mono, monospace'); t.setAttribute('font-size', 11);
+        t.setAttribute('fill', 'var(--muted)'); t.textContent = v;
+        g.appendChild(t);
+      }
+    }
+    const u = document.createElementNS(NS, 'text');
+    u.setAttribute('x', 492); u.setAttribute('y', 118); u.setAttribute('font-family', 'JetBrains Mono, monospace');
+    u.setAttribute('font-size', 11); u.setAttribute('fill', 'var(--muted)'); u.textContent = 'mL';
+    g.appendChild(u);
+  })();
+
+  /* ---------- Cadran du manomètre (0 à 3 bar) ---------- */
+  const GC = { x: 195, y: 52 };
+  const gaugeAngle = (p) => (210 - 240 * Math.min(Math.max(p / 3, 0), 1.03)) * Math.PI / 180;
+  (function buildGauge() {
+    const g = $('gaugeTicks');
+    for (let i = 0; i <= 12; i++) {
+      const p = i * 0.25, a = gaugeAngle(p), major = i % 4 === 0;
+      const r1 = 33, r2 = major ? 25 : 29;
+      const l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', GC.x + r1 * Math.cos(a)); l.setAttribute('y1', GC.y - r1 * Math.sin(a));
+      l.setAttribute('x2', GC.x + r2 * Math.cos(a)); l.setAttribute('y2', GC.y - r2 * Math.sin(a));
+      l.setAttribute('stroke', 'var(--ink)'); l.setAttribute('stroke-width', major ? 1.6 : .9);
+      g.appendChild(l);
+      if (major) {
+        const t = document.createElementNS(NS, 'text');
+        t.setAttribute('x', GC.x + 18 * Math.cos(a)); t.setAttribute('y', GC.y - 18 * Math.sin(a) + 3.5);
+        t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-family', 'JetBrains Mono, monospace');
+        t.setAttribute('font-size', 9); t.setAttribute('fill', 'var(--ink)'); t.textContent = p;
+        g.appendChild(t);
+      }
+    }
+  })();
+
+  /* ---------- Particules d'air ---------- */
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function makeParticles(gid, n) {
+    const g = $(gid), arr = [];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('r', 3); c.setAttribute('fill', 'var(--particle)');
+      g.appendChild(c);
+      const ang = Math.random() * Math.PI * 2, sp = 0.9 + Math.random() * 0.8;
+      arr.push({ el: c, u: Math.random(), y: Math.random(), vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp });
+    }
+    return arr;
+  }
+  const parts = { seringue: makeParticles('partSer', 42), verin: makeParticles('partVer', 48) };
+  const box = { seringue: { x0: 140, y0: 129, y1: 191 }, verin: { x0: 133, y0: 125, y1: 195 } };
+  let xRight = { seringue: 437, verin: 430 };
+
+  function placeParticles(m, move) {
+    const b = box[m], w = xRight[m] - 3 - b.x0, h = b.y1 - b.y0;
+    for (const q of parts[m]) {
+      if (move) {
+        q.u += q.vx / Math.max(w, 1);
+        q.y += q.vy / h;
+        if (q.u < 0) { q.u = -q.u; q.vx = Math.abs(q.vx); }
+        if (q.u > 1) { q.u = 2 - q.u; q.vx = -Math.abs(q.vx); }
+        if (q.y < 0) { q.y = -q.y; q.vy = Math.abs(q.vy); }
+        if (q.y > 1) { q.y = 2 - q.y; q.vy = -Math.abs(q.vy); }
+      }
+      q.el.setAttribute('cx', (b.x0 + q.u * w).toFixed(1));
+      q.el.setAttribute('cy', (b.y0 + q.y * h).toFixed(1));
+    }
+  }
+  /* Molécules d'air dans le tuyau : elles s'agitent autour d'une position fixe */
+  const tubeEl = $('tubePath'), tubeLen = tubeEl.getTotalLength();
+  const tubeParts = [];
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('r', 2.2); c.setAttribute('fill', 'var(--particle)');
+    $('partTube').appendChild(c);
+    tubeParts.push({ el: c, base: (i + 0.5) / 9 * tubeLen, ph: Math.random() * 6.28, sp: 300 + Math.random() * 200 });
+  }
+  function placeTube(t) {
+    for (const q of tubeParts) {
+      const s = Math.min(Math.max(q.base + 8 * Math.sin(t / q.sp + q.ph), 2), tubeLen - 2);
+      const pt = tubeEl.getPointAtLength(s);
+      q.el.setAttribute('cx', pt.x.toFixed(1));
+      q.el.setAttribute('cy', pt.y.toFixed(1));
+    }
+  }
+  placeTube(0);
+
+  function tick(t) {
+    placeParticles(mode, true);
+    if (mode === 'seringue') placeTube(t || 0);
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- Mise à jour de la scène ---------- */
+  function updateScene() {
+    const M = MODES[mode], p = pOf(V);
+    if (mode === 'seringue') {
+      const xp = 140 + 5 * (V - 3);                 // face du piston
+      xRight.seringue = xp;
+      $('pistonSer').setAttribute('transform', `translate(${xp} 0)`);
+      $('gasSer').setAttribute('width', xp - 137);
+      $('clipSerR').setAttribute('width', xp - 137);
+      $('lblAir').setAttribute('x', (137 + xp) / 2);
+      $('lcdSer').textContent = fr(Math.round(p), 0);
+    } else {
+      const L = V / S_VERIN * 10;                    // mm
+      const xp = 130 + 3 * L;
+      xRight.verin = xp;
+      $('pistonVer').setAttribute('transform', `translate(${xp} 0)`);
+      $('gasVer').setAttribute('width', xp - 130);
+      $('clipVerR').setAttribute('width', xp - 130);
+      $('coteVer').setAttribute('x2', xp);
+      $('coteVerT').setAttribute('x', (130 + xp) / 2);
+      $('coteVerT').textContent = `L = ${fr(L, 1)} mm`;
+      $('lcdVer').textContent = fr(p, 3);
+      const a = gaugeAngle(p);
+      $('needle').setAttribute('x2', GC.x + 28 * Math.cos(a));
+      $('needle').setAttribute('y2', GC.y - 28 * Math.sin(a));
+    }
+    if (reduceMotion) placeParticles(mode, false);
+
+    $('volOut').textContent = `${fr(V, M.dV)} ${M.Vu}`;
+    $('volSub').textContent = M.sub(V);
+    $('roV').textContent = fr(V, M.dV);
+    $('roP').textContent = fr(p, M.dP);
+    $('roPV').textContent = fr(p * V, M.dPV);
+    const s = $('vol');
+    s.style.setProperty('--fill', `${(V - M.Vmin) / (M.Vmax - M.Vmin) * 100}%`);
+  }
+
+  /* ---------- Statistiques ---------- */
+  function regression(pts) {
+    const n = pts.length;
+    const xs = pts.map((d) => 1 / d.V), ys = pts.map((d) => d.p);
+    const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+    const a = sxy / sxx, b = my - a * mx;
+    const r2 = syy === 0 ? 1 : (sxy * sxy) / (sxx * syy);
+    return { a, b, r2 };
+  }
+  const meanPV = (pts) => pts.reduce((s, d) => s + d.p * d.V, 0) / pts.length;
+
+  /* ---------- Graphique ---------- */
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function drawGraph() {
+    const M = MODES[mode], g = $('graph');
+    g.textContent = '';
+    const W = 600, H = 380, m = { l: 70, r: 18, t: 14, b: 58 };
+    const [x0, x1, xs, xd] = M.axes[xKey];
+    const [y0, y1, ys, yd] = M.axes.p;
+    const sx = (x) => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r);
+    const sy = (y) => H - m.b - (y - y0) / (y1 - y0) * (H - m.t - m.b);
+
+    // Quadrillage secondaire
+    for (let x = x0; x <= x1 + 1e-12; x += xs / 5) g.appendChild(el('line', { x1: sx(x), x2: sx(x), y1: sy(y0), y2: sy(y1), stroke: 'var(--grid)', 'stroke-width': .7 }));
+    for (let y = y0; y <= y1 + 1e-12; y += ys / 5) g.appendChild(el('line', { x1: sx(x0), x2: sx(x1), y1: sy(y), y2: sy(y), stroke: 'var(--grid)', 'stroke-width': .7 }));
+    // Quadrillage principal + graduations
+    for (let x = x0; x <= x1 + 1e-12; x += xs) {
+      g.appendChild(el('line', { x1: sx(x), x2: sx(x), y1: sy(y0), y2: sy(y1), stroke: 'var(--grid-strong)', 'stroke-width': 1 }));
+      g.appendChild(el('text', { x: sx(x), y: sy(y0) + 18, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace', 'font-size': 11.5, fill: 'var(--muted)' }, fr(x, xd)));
+    }
+    for (let y = y0; y <= y1 + 1e-12; y += ys) {
+      g.appendChild(el('line', { x1: sx(x0), x2: sx(x1), y1: sy(y), y2: sy(y), stroke: 'var(--grid-strong)', 'stroke-width': 1 }));
+      g.appendChild(el('text', { x: sx(x0) - 8, y: sy(y) + 4, 'text-anchor': 'end', 'font-family': 'JetBrains Mono, monospace', 'font-size': 11.5, fill: 'var(--muted)' }, fr(y, yd)));
+    }
+    // Axes
+    g.appendChild(el('line', { x1: sx(x0), x2: sx(x1), y1: sy(y0), y2: sy(y0), stroke: 'var(--ink)', 'stroke-width': 1.4 }));
+    g.appendChild(el('line', { x1: sx(x0), x2: sx(x0), y1: sy(y0), y2: sy(y1), stroke: 'var(--ink)', 'stroke-width': 1.4 }));
+    const xl = xKey === 'inv' ? `1/V (${M.invU})` : `V (${M.Vu})`;
+    g.appendChild(el('text', { x: (sx(x0) + sx(x1)) / 2, y: H - 14, 'text-anchor': 'middle', 'font-family': 'Inter, sans-serif', 'font-size': 13.5, 'font-weight': 600, fill: 'var(--ink)' }, xl));
+    g.appendChild(el('text', { x: 16, y: (sy(y0) + sy(y1)) / 2, 'text-anchor': 'middle', transform: `rotate(-90 16 ${(sy(y0) + sy(y1)) / 2})`, 'font-family': 'Inter, sans-serif', 'font-size': 13.5, 'font-weight': 600, fill: 'var(--ink)' }, `p (${M.pu})`));
+
+    const pts = data[mode];
+    const X = (d) => (xKey === 'inv' ? 1 / d.V : d.V);
+
+    // Modélisation
+    const eq = $('eq');
+    eq.textContent = '';
+    if ($('model').checked) {
+      if (pts.length >= 2) {
+        if (xKey === 'inv') {
+          const { a, b, r2 } = regression(pts);
+          const xEnd = Math.min(x1, (y1 - b) / a);
+          g.appendChild(el('line', { x1: sx(0), y1: sy(b), x2: sx(xEnd), y2: sy(a * xEnd + b), stroke: 'var(--accent)', 'stroke-width': 2 }));
+          const sign = b < 0 ? '−' : '+';
+          const bTerm = Math.abs(b) < 0.5 * 10 ** -M.dP ? '' : ` ${sign} ${fr(Math.abs(b), M.dP)}`;
+          eq.innerHTML = `<span class="muted">Droite d'ajustement :</span> p = ${fr(a, mode === 'seringue' ? 0 : 2)} × (1/V)${bTerm} &nbsp; <span class="muted">R² =</span> ${fr(r2, 5)}`;
+        } else {
+          const k = meanPV(pts);
+          let dpath = '';
+          const xa = Math.max(k / y1, x1 / 200);
+          for (let i = 0; i <= 120; i++) {
+            const x = xa + (x1 - xa) * i / 120;
+            dpath += (i ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(k / x).toFixed(1);
+          }
+          g.appendChild(el('path', { d: dpath, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2 }));
+          eq.innerHTML = `<span class="muted">Modèle :</span> p = k / V &nbsp; <span class="muted">avec k = p × V moyen ≈</span> ${fr(k, M.dPV)} ${M.pvU}`;
+        }
+      } else {
+        eq.innerHTML = '<span class="muted">Relevez au moins deux mesures pour afficher la modélisation.</span>';
+      }
+    } else if (pts.length >= 2 && xKey === 'inv') {
+      eq.innerHTML = '<span class="muted">Les points semblent-ils alignés ? Cochez « Afficher la modélisation » pour vérifier.</span>';
+    } else if (pts.length >= 2) {
+      eq.innerHTML = '<span class="muted">La courbe n\'est pas une droite : essayez « p en fonction de 1/V ».</span>';
+    }
+
+    // Points relevés
+    for (const d of pts) {
+      const cx = sx(X(d)), cy = sy(d.p);
+      g.appendChild(el('circle', { cx, cy, r: 5.5, fill: 'var(--data)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+    }
+    // Point courant (aperçu)
+    const cur = { V, p: pOf(V) };
+    const cx = sx(X(cur)), cy = sy(cur.p);
+    g.appendChild(el('line', { x1: cx, x2: cx, y1: cy, y2: sy(y0), stroke: 'var(--accent)', 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: .7 }));
+    g.appendChild(el('line', { x1: sx(x0), x2: cx, y1: cy, y2: cy, stroke: 'var(--accent)', 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: .7 }));
+    g.appendChild(el('circle', { cx, cy, r: 7, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.2 }));
+  }
+
+  /* ---------- Tableau ---------- */
+  function drawTable(flashLast) {
+    const M = MODES[mode];
+    $('thead').innerHTML = `<th>n°</th><th>V (${M.Vu})</th><th>1/V (${M.invU})</th><th>p (${M.pu})</th><th>p × V (${M.pvU})</th>`;
+    const tb = $('tbody'), pts = data[mode];
+    tb.textContent = '';
+    if (!pts.length) {
+      tb.innerHTML = `<tr><td colspan="5" class="empty">Aucune mesure. Placez le piston avec le curseur, puis cliquez sur « Relever la mesure ».</td></tr>`;
+    }
+    pts.forEach((d, i) => {
+      const tr = document.createElement('tr');
+      if (flashLast && i === pts.length - 1) tr.className = 'new';
+      tr.innerHTML = `<td>${i + 1}</td><td>${fr(d.V, M.dV)}</td><td>${fr(1 / d.V, M.dInv)}</td><td>${fr(d.p, M.dP)}</td><td>${fr(d.p * d.V, M.dPV)}</td>`;
+      tb.appendChild(tr);
+    });
+    if (flashLast) { const sc = tb.closest('.tscroll'); sc.scrollTop = sc.scrollHeight; }
+    $('tCount').textContent = pts.length ? `${pts.length} mesure${pts.length > 1 ? 's' : ''}` : '';
+    $('tNote').textContent = fromClass[mode] && pts.length
+      ? 'Exemple chargé : mesures réalisées en classe avec la seringue (volume total, tuyau compris).'
+      : (mode === 'verin' ? 'Pression absolue : la pression atmosphérique (1,013 bar) est comprise dans la valeur affichée.' : '');
+    $('bUndo').disabled = !pts.length;
+    $('bClear').disabled = !pts.length;
+  }
+
+  function refresh(flash) { updateScene(); drawGraph(); drawTable(flash); }
+
+  /* ---------- Changement de montage ---------- */
+  function setMode(m) {
+    mode = m;
+    const M = MODES[m];
+    $('mSer').setAttribute('aria-pressed', m === 'seringue');
+    $('mVer').setAttribute('aria-pressed', m === 'verin');
+    if (m === 'seringue') { $('gSer').removeAttribute('hidden'); $('gVer').setAttribute('hidden', ''); }
+    else { $('gVer').removeAttribute('hidden'); $('gSer').setAttribute('hidden', ''); }
+    $('sceneTitle').textContent = M.title;
+    $('sceneCap').textContent = M.cap;
+    $('roVu').textContent = M.Vu; $('roPu').textContent = M.pu; $('roPVu').textContent = M.pvU;
+    $('bClass').hidden = m !== 'seringue';
+    const s = $('vol');
+    s.min = M.Vmin; s.max = M.Vmax; s.step = M.step;
+    V = M.Vmax; s.value = V;
+    refresh(false);
+  }
+
+  /* ---------- Événements ---------- */
+  $('vol').addEventListener('input', (e) => { V = parseFloat(e.target.value); updateScene(); drawGraph(); });
+  $('vol').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); record(); } });
+  function record() {
+    let p = pOf(V);
+    if ($('noise').checked) p *= 1 + (Math.random() - 0.5) * 0.01;
+    const dP = MODES[mode].dP;
+    p = Math.round(p * 10 ** dP) / 10 ** dP;
+    data[mode].push({ V: Math.round(V * 10) / 10, p });
+    fromClass[mode] = false;
+    drawGraph(); drawTable(true);
+  }
+  $('bRec').addEventListener('click', record);
+  $('bUndo').addEventListener('click', () => { data[mode].pop(); drawGraph(); drawTable(false); });
+  $('bClear').addEventListener('click', () => { data[mode] = []; fromClass[mode] = false; drawGraph(); drawTable(false); });
+  $('bClass').addEventListener('click', () => {
+    data.seringue = CLASS_DATA.map(([v, p]) => ({ V: v, p })); fromClass.seringue = true; drawGraph(); drawTable(false);
+  });
+  $('mSer').addEventListener('click', () => setMode('seringue'));
+  $('mVer').addEventListener('click', () => setMode('verin'));
+  $('xInv').addEventListener('click', () => { xKey = 'inv'; $('xInv').setAttribute('aria-pressed', true); $('xV').setAttribute('aria-pressed', false); drawGraph(); });
+  $('xV').addEventListener('click', () => { xKey = 'V'; $('xV').setAttribute('aria-pressed', true); $('xInv').setAttribute('aria-pressed', false); drawGraph(); });
+  $('model').addEventListener('change', drawGraph);
+
+  setMode('seringue');
+  placeParticles('verin', false);
+  if (!reduceMotion) requestAnimationFrame(tick); else placeParticles('seringue', false);
+})();
+</script>
+
+</body>
+</html>
