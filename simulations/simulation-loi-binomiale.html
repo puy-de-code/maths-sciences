@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loi binomiale — du pile ou face au contrôle qualité</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Simulation en 5 étapes qui suivent le cours : pièce → schéma de Bernoulli → loi binomiale → planche de Galton → contrôle qualité. */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #1c2433;
+  --muted: #5a6476;
+  --line: #dde2ea;
+  --accent: #f37825;          /* orange de la charte : Pile = succès */
+  --accent-ink: #b9530f;
+  --accent-soft: #fef2e8;
+  --blue: #284678;            /* bleu de la charte : Face = échec */
+  --blue-soft: #eef2f8;
+  --data: #2f6fc0;
+  --bar: #6f93c9;
+  --bad: #c8323f;
+  --bad-soft: #fbe9ea;
+  --good: #2c8a5a;
+  --peg: #7c8596;
+  --grid: #e7ebf1;
+  --grid-strong: #cfd6e1;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+    --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435;
+    --data: #7fb0f0; --bar: #4d6f9f; --bad: #ef6b75; --bad-soft: #3a1d21; --good: #5cc58f; --peg: #8a94a6;
+    --grid: #222a37; --grid-strong: #323c4c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+  --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435;
+  --data: #7fb0f0; --bar: #4d6f9f; --bad: #ef6b75; --bad-soft: #3a1d21; --good: #5cc58f; --peg: #8a94a6;
+  --grid: #222a37; --grid-strong: #323c4c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1280px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px;
+}
+
+/* En-tête */
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 4px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 72ch; }
+.lead b { color: var(--ink); font-weight: 600; }
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--data); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+
+/* Onglets */
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.tabs button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  font: 600 14px var(--font-body); color: var(--muted); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer;
+}
+.tabs button .num {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  font: 600 12px var(--font-mono); background: var(--blue-soft); color: var(--blue);
+}
+.tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
+.tabs button[aria-selected="true"] .num { background: var(--accent); color: #fff; }
+.tabs button:focus-visible, .btn:focus-visible, .chip:focus-visible, .seg button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+/* Grilles et panneaux */
+.grid2 { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.grid2.wide-left { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+@media (max-width: 920px) { .grid2, .grid2.wide-left { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: grid; gap: 14px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: grid; gap: 14px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0; }
+.pill { font: 500 12.5px var(--font-mono); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+
+/* Encadrés façon tcolorbox */
+.boite { background: var(--surface); border: 1px solid var(--blue); border-radius: 3px; overflow: hidden; }
+.boite-titre { background: var(--blue); color: #fff; font-weight: 700; font-size: 14.5px; padding: 6px 12px; }
+:root[data-theme="dark"] .boite-titre { color: #10141b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .boite-titre { color: #10141b; } }
+.boite.orange { border-color: var(--accent); }
+.boite.orange .boite-titre { background: var(--accent); color: #fff; }
+.boite-corps { padding: 10px 12px; font-size: 14px; }
+.boite-corps p { margin: 0 0 6px; }
+.boite-corps p:last-child { margin-bottom: 0; }
+.formule { font: 500 14.5px var(--font-mono); background: var(--blue-soft); border-radius: 6px; padding: 6px 10px; display: inline-block; }
+.formule .bn { display: inline-flex; flex-direction: column; vertical-align: middle; line-height: 1.05; font-size: .85em; text-align: center; }
+.formule .bn i { font-style: normal; }
+.formule .par { font-size: 1.9em; font-weight: 300; vertical-align: middle; line-height: 1; }
+
+/* Curseurs */
+.control { display: grid; gap: 4px; }
+.control-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.control label { font-weight: 600; }
+.control output { font: 600 17px var(--font-mono); color: var(--blue); font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) 0 var(--fill, 50%), var(--line) var(--fill, 50%) 100%); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; margin-top: -8px; background: var(--surface); border: 3px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+
+/* Boutons */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--peg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.ghost { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 12.5px var(--font-body); color: var(--blue); background: var(--blue-soft); border: 0; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.chip:hover { filter: brightness(.97); }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); gap: 2px; }
+.seg button { font: 600 14px var(--font-mono); color: var(--muted); background: transparent; border: 0; padding: 5px 14px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: var(--surface); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.opts input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Lectures */
+.readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ro { border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; min-width: 0; }
+.ro span { display: block; font-size: 11.5px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.ro strong { font: 600 18px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ro small { display: block; font: 500 12px var(--font-mono); color: var(--accent-ink); white-space: nowrap; }
+.ro.hl { border-color: var(--accent); }
+@media (max-width: 480px) { .ro strong { font-size: 15.5px; } }
+
+/* Pièces */
+.coin-stage { display: flex; justify-content: center; align-items: center; min-height: 140px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; perspective: 600px; }
+.coin {
+  width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 20px var(--font-display); color: #fff; background: var(--peg);
+  box-shadow: inset 0 0 0 4px rgba(255,255,255,.28), 0 2px 5px rgba(0,0,0,.18);
+}
+.coin.big { width: 104px; height: 104px; font-size: 40px; box-shadow: inset 0 0 0 7px rgba(255,255,255,.28), 0 4px 10px rgba(0,0,0,.2); }
+.coin.pile { background: var(--accent); }
+.coin.face { background: var(--blue); }
+:root[data-theme="dark"] .coin.face { color: #10141b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .coin.face { color: #10141b; } }
+.coin.flip { animation: flip .55s ease-out; }
+@keyframes flip { 0% { transform: rotateY(0) translateY(0); } 40% { transform: rotateY(540deg) translateY(-26px); } 100% { transform: rotateY(1080deg) translateY(0); } }
+.coins-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 18px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; perspective: 600px; min-height: 92px; }
+.strip { display: flex; flex-wrap: wrap; gap: 3px; min-height: 22px; }
+.strip i { font: 600 11px var(--font-mono); font-style: normal; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.strip i.p { background: var(--accent); }
+.strip i.f { background: var(--blue); }
+:root[data-theme="dark"] .strip i.f { color: #10141b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .strip i.f { color: #10141b; } }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--blue); }
+.dots i.p { background: var(--accent); }
+.result { margin: 0; font-size: 15px; min-height: 1.5em; }
+.result b { font-family: var(--font-mono); }
+.cap { font-size: 13px; color: var(--muted); margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--k, var(--bar)); }
+.legend span.dot::before { border-radius: 50%; width: 9px; height: 9px; background: var(--accent); }
+.legend span.badl::before { background: var(--bad); }
+
+/* SVG */
+svg.chart, svg.tree, svg.lot { display: block; width: 100%; height: auto; }
+svg.tree { min-width: 560px; }
+.chart .gridl { stroke: var(--grid); stroke-width: 1; }
+.chart .axis { stroke: var(--grid-strong); stroke-width: 1.2; }
+.chart text { font: 500 11.5px var(--font-mono); fill: var(--muted); }
+.chart text.title { font: 500 12px var(--font-body); }
+.chart .bar { fill: var(--bar); }
+.chart .bar.bad { fill: var(--bad); }
+.chart .theo { stroke: var(--accent); stroke-width: 2.4; }
+.chart .theo-dot { fill: var(--accent); }
+.chart .curve { fill: none; stroke: var(--data); stroke-width: 2; }
+.chart .ref { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+.chart .seuil { stroke: var(--bad); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.chart text.reflab { fill: var(--accent-ink); font-weight: 600; }
+.chart text.badlab { fill: var(--bad); font-weight: 600; }
+
+.tree-box, .lot-box { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px; overflow-x: auto; }
+.tree .edge { stroke: var(--grid-strong); stroke-width: 1.6; fill: none; }
+.tree .edge.hot { stroke: var(--accent); stroke-width: 3.4; }
+.tree .node { fill: var(--surface); stroke: var(--peg); stroke-width: 1.4; }
+.tree .node.hot { fill: var(--accent); stroke: var(--accent); }
+.tree text { font: 500 11px var(--font-mono); fill: var(--muted); }
+.tree text.lbl { font: 700 11.5px var(--font-mono); }
+.tree text.lbl.p { fill: var(--accent-ink); }
+.tree text.lbl.f { fill: var(--blue); }
+.tree text.seq { fill: var(--ink); font-weight: 600; font-size: 12px; }
+.tree .leafbg { fill: transparent; }
+.tree .leafbg.hot { fill: var(--accent-soft); }
+.tree text.cnt { fill: var(--ink); font-weight: 600; }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 9px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted); }
+td { font: 500 13.5px var(--font-mono); }
+td:first-child, th:first-child { text-align: center; }
+.kchip { display: inline-block; min-width: 26px; padding: 1px 7px; border-radius: 999px; color: #fff; background: var(--k); font-weight: 600; }
+.tscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+tbody tr:last-child td { border-bottom: 0; }
+tfoot td { border-top: 2px solid var(--line); border-bottom: 0; font-weight: 600; }
+
+.msg { margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 14px; background: var(--blue-soft); }
+.msg.ok { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.msg.ko { background: var(--bad-soft); }
+.theory { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--accent); border-radius: 8px; font-size: 14px; }
+.theory .formule { background: var(--accent-soft); }
+
+/* Galton */
+.galton-box { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+#gCanvas { display: block; width: 100%; height: 460px; }
+
+/* Lot de batteries */
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 15px; min-height: 34px; }
+.stamp { font: 700 13px var(--font-display); letter-spacing: .06em; text-transform: uppercase; padding: 4px 12px; border-radius: 6px; border: 2px solid; }
+.stamp.ok { color: var(--good); border-color: var(--good); }
+.stamp.ko { color: var(--bad); border-color: var(--bad); }
+.lot .bat { fill: var(--surface); stroke: var(--peg); stroke-width: 1.2; }
+.lot .bat.def { fill: var(--bad); stroke: var(--bad); }
+.lot .cap { fill: var(--peg); }
+.lot .cap.def { fill: var(--bad); }
+
+footer { text-align: center; color: var(--muted); font-size: 12.5px; font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) { .coin.flip { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <a href="index.html" class="back-link">← Simulations et modélisations</a>
+    <p class="eyebrow">Simulation · BTS · Probabilités</p>
+    <h1>Loi binomiale : du pile ou face au contrôle qualité</h1>
+    <p class="lead">Cinq étapes qui suivent le cours. On lance des pièces, on répète, on observe… et on retrouve
+      la loi <b>ℬ(n ; p)</b>. Convention : <b>Pile = succès</b> (orange), <b>Face = échec</b> (bleu).</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Étapes de la simulation">
+    <button type="button" role="tab" id="t-piece" data-tab="piece" aria-selected="true" aria-controls="tab-piece"><span class="num">1</span>Une pièce</button>
+    <button type="button" role="tab" id="t-schema" data-tab="schema" aria-selected="false" aria-controls="tab-schema"><span class="num">2</span>Plusieurs pièces</button>
+    <button type="button" role="tab" id="t-loi" data-tab="loi" aria-selected="false" aria-controls="tab-loi"><span class="num">3</span>Loi binomiale</button>
+    <button type="button" role="tab" id="t-galton" data-tab="galton" aria-selected="false" aria-controls="tab-galton"><span class="num">4</span>Planche de Galton</button>
+    <button type="button" role="tab" id="t-qualite" data-tab="qualite" aria-selected="false" aria-controls="tab-qualite"><span class="num">5</span>Contrôle qualité</button>
+  </nav>
+
+  <!-- ==================== 1. UNE PIÈCE ==================== -->
+  <section class="tabpanel" id="tab-piece" role="tabpanel" aria-labelledby="t-piece">
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h2>Lancer une pièce</h2><span class="pill">épreuve de Bernoulli</span></div>
+        <div class="coin-stage"><div class="coin big" id="c1Coin" aria-live="polite">?</div></div>
+        <div class="control">
+          <div class="control-row"><label for="c1p">Probabilité d'obtenir Pile</label><output id="c1pOut" for="c1p">p = 0,50</output></div>
+          <input type="range" id="c1p" min="0.01" max="0.99" step="0.01" value="0.5">
+          <div class="chips">
+            <button type="button" class="chip" data-p="0.5">Pièce équilibrée : p = 0,5</button>
+            <button type="button" class="chip" data-p="0.04">Pièce « truquée » : p = 0,04</button>
+          </div>
+        </div>
+        <div class="actions" id="c1Actions">
+          <button type="button" class="btn primary" data-n="1">Lancer</button>
+          <button type="button" class="btn" data-n="10">× 10</button>
+          <button type="button" class="btn" data-n="100">× 100</button>
+          <button type="button" class="btn" data-n="1000">× 1 000</button>
+          <button type="button" class="btn ghost" id="c1Reset">Réinitialiser</button>
+        </div>
+        <div class="readouts">
+          <div class="ro"><span>Lancers</span><strong id="c1N">0</strong></div>
+          <div class="ro"><span>Pile</span><strong id="c1K">0</strong></div>
+          <div class="ro hl"><span>Fréquence de Pile</span><strong id="c1F">—</strong></div>
+        </div>
+        <div>
+          <p class="cap" style="margin-bottom:6px">Les 40 derniers lancers :</p>
+          <div class="strip" id="c1Strip"></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Fréquence de Pile au fil des lancers</h2></div>
+          <svg class="chart" id="c1Graph" role="img" aria-label="Évolution de la fréquence de Pile"></svg>
+          <p class="cap">La fréquence fluctue beaucoup au début, puis se stabilise autour de <b>p</b> (pointillés orange).</p>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">Avoir le bon réflexe</div>
+          <div class="boite-corps">
+            <p>Une pièce de monnaie, c'est une expérience à <b>deux issues</b> : Pile ou Face. En atelier, c'est la même chose :
+              une batterie est <b>conforme</b> ou <b>défectueuse</b>.</p>
+            <p>Réglez p = 0,04 : la pièce devient une batterie qui a 4 % de risque d'être défectueuse. Trouver une batterie
+              défectueuse, c'est le « succès » : c'est ce que l'on compte, même si c'est une mauvaise nouvelle !</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. SCHÉMA DE BERNOULLI ==================== -->
+  <section class="tabpanel" id="tab-schema" role="tabpanel" aria-labelledby="t-schema" hidden>
+    <div class="grid2 wide-left">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Lancer n pièces à la suite</h2>
+          <div class="seg" role="group" aria-label="Nombre de pièces n" id="c2Seg">
+            <button type="button" data-n="2" aria-pressed="false">n = 2</button>
+            <button type="button" data-n="3" aria-pressed="true">n = 3</button>
+            <button type="button" data-n="4" aria-pressed="false">n = 4</button>
+          </div>
+        </div>
+        <div class="control">
+          <div class="control-row"><label for="c2p">Probabilité de Pile (succès)</label><output id="c2pOut" for="c2p">p = 0,50</output></div>
+          <input type="range" id="c2p" min="0.05" max="0.95" step="0.05" value="0.5">
+          <div class="chips">
+            <button type="button" class="chip" data-p="0.5">Pièce équilibrée : p = 0,5</button>
+            <button type="button" class="chip" data-p="0.25">QCM au hasard (1 bonne réponse sur 4) : p = 0,25</button>
+          </div>
+        </div>
+        <div class="coins-row" id="c2Coins"></div>
+        <p class="result" id="c2Res" aria-live="polite">Lancez les pièces : le chemin suivi s'allume dans l'arbre.</p>
+        <div class="actions" id="c2Actions">
+          <button type="button" class="btn primary" data-n="1">Lancer les pièces</button>
+          <button type="button" class="btn" data-n="10">× 10</button>
+          <button type="button" class="btn" data-n="100">× 100</button>
+          <button type="button" class="btn" data-n="1000">× 1 000</button>
+          <button type="button" class="btn ghost" id="c2Reset">Réinitialiser</button>
+        </div>
+        <div class="tree-box"><svg class="tree" id="c2Tree" role="img" aria-label="Arbre pondéré du schéma de Bernoulli"></svg></div>
+        <p class="cap">Chaque feuille : le chemin, le nombre de succès X, la probabilité du chemin et le nombre de fois où il est sorti.
+          Même couleur = même valeur de X.</p>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Du chemin au nombre de succès X</h2><span class="pill" id="c2Pill">ℬ(3 ; 0,5)</span></div>
+          <div class="tscroll">
+            <table>
+              <thead><tr><th>k</th><th>chemins</th><th>P(X = k)</th><th>sorties</th><th>fréquence</th></tr></thead>
+              <tbody id="c2Body"></tbody>
+              <tfoot><tr><td>Total</td><td id="c2TotC"></td><td id="c2TotP"></td><td id="c2TotN">0</td><td></td></tr></tfoot>
+            </table>
+          </div>
+          <p class="cap">« chemins » = nombre de chemins de l'arbre donnant exactement k succès.</p>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">À retenir</div>
+          <div class="boite-corps">
+            <p>Tous les chemins qui comportent <b>k succès</b> ont la <b>même probabilité</b> : p<sup>k</sup> × (1 − p)<sup>n − k</sup>.</p>
+            <p>Le nombre de ces chemins se note <span class="formule"><span class="par">(</span><span class="bn"><i>n</i><i>k</i></span><span class="par">)</span></span>, lu « k parmi n ». D'où :</p>
+            <p><span class="formule">P(X = k) = <span class="par">(</span><span class="bn"><i>n</i><i>k</i></span><span class="par">)</span> × p<sup>k</sup> × (1 − p)<sup>n − k</sup></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. LOI BINOMIALE ==================== -->
+  <section class="tabpanel" id="tab-loi" role="tabpanel" aria-labelledby="t-loi" hidden>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h2>Répéter l'expérience « lancer n pièces »</h2><span class="pill" id="c3Pill">ℬ(10 ; 0,5)</span></div>
+        <div class="control">
+          <div class="control-row"><label for="c3n">Nombre de pièces lancées</label><output id="c3nOut" for="c3n">n = 10</output></div>
+          <input type="range" id="c3n" min="1" max="50" step="1" value="10">
+        </div>
+        <div class="control">
+          <div class="control-row"><label for="c3p">Probabilité de Pile</label><output id="c3pOut" for="c3p">p = 0,50</output></div>
+          <input type="range" id="c3p" min="0.01" max="0.99" step="0.01" value="0.5">
+        </div>
+        <div class="msg">
+          <label for="c3Bet"><b>Défi :</b> avant de lancer, pariez sur la valeur de X qui sortira le plus souvent.</label>
+          <input type="number" id="c3Bet" min="0" max="10" step="1" style="width:70px;margin-left:6px;font:600 15px var(--font-mono)">
+        </div>
+        <div class="actions" id="c3Actions">
+          <button type="button" class="btn primary" data-n="1">Lancer une fois</button>
+          <button type="button" class="btn" data-n="10">× 10</button>
+          <button type="button" class="btn" data-n="100">× 100</button>
+          <button type="button" class="btn" data-n="1000">× 1 000</button>
+          <button type="button" class="btn" data-n="10000">× 10 000</button>
+          <button type="button" class="btn ghost" id="c3Reset">Réinitialiser</button>
+        </div>
+        <div>
+          <p class="result" id="c3Last" aria-live="polite">Dernière expérience : —</p>
+          <div class="dots" id="c3Dots"></div>
+        </div>
+        <div class="readouts">
+          <div class="ro"><span>Répétitions</span><strong id="c3N">0</strong></div>
+          <div class="ro hl"><span>Moyenne x̄</span><strong id="c3M">—</strong><small id="c3E"></small></div>
+          <div class="ro hl"><span>Écart-type s</span><strong id="c3S">—</strong><small id="c3Sig"></small></div>
+        </div>
+        <p class="msg" id="c3Msg" hidden></p>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Fréquences des valeurs de X</h2>
+            <div class="opts"><label><input type="checkbox" id="c3Theo" checked> Loi théorique</label></div>
+          </div>
+          <svg class="chart" id="c3Hist" role="img" aria-label="Histogramme des fréquences observées de X"></svg>
+          <div class="legend"><span>fréquence observée</span><span class="dot" id="c3LegT">probabilité théorique P(X = k)</span></div>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">À retenir</div>
+          <div class="boite-corps">
+            <p>Plus on répète l'expérience, plus les <b>fréquences observées</b> se rapprochent des <b>probabilités</b> P(X = k).</p>
+            <p>La moyenne x̄ se rapproche de l'<b>espérance</b> <span class="formule">E(X) = n × p</span> et
+              l'écart-type s de <span class="formule">σ(X) = √(n × p × (1 − p))</span>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. PLANCHE DE GALTON ==================== -->
+  <section class="tabpanel" id="tab-galton" role="tabpanel" aria-labelledby="t-galton" hidden>
+    <div class="grid2 wide-left">
+      <div class="panel">
+        <div class="panel-head"><h2>Planche de Galton</h2><span class="pill" id="gPill">ℬ(10 ; 0,5)</span></div>
+        <div class="galton-box"><canvas id="gCanvas" role="img" aria-label="Planche de Galton animée"></canvas></div>
+        <div class="legend"><span>billes dans chaque case</span><span class="dot" id="gLegT">effectif théorique N × P(X = k)</span></div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="control">
+            <div class="control-row"><label for="gn">Nombre de rangées de clous</label><output id="gnOut" for="gn">n = 10</output></div>
+            <input type="range" id="gn" min="3" max="14" step="1" value="10">
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="gp">Probabilité de rebondir à droite</label><output id="gpOut" for="gp">p = 0,50</output></div>
+            <input type="range" id="gp" min="0.05" max="0.95" step="0.05" value="0.5">
+          </div>
+          <div class="actions" id="gActions">
+            <button type="button" class="btn primary" data-n="1">1 bille</button>
+            <button type="button" class="btn" data-n="10">10 billes</button>
+            <button type="button" class="btn" data-n="100">100 billes</button>
+            <button type="button" class="btn" data-n="1000" data-instant="1">+ 1 000 (instantané)</button>
+            <button type="button" class="btn ghost" id="gReset">Vider</button>
+          </div>
+          <div class="opts"><label><input type="checkbox" id="gTheo"> Effectifs théoriques</label></div>
+          <div class="readouts">
+            <div class="ro"><span>Billes</span><strong id="gN">0</strong></div>
+            <div class="ro hl"><span>Case moyenne x̄</span><strong id="gM">—</strong><small id="gE"></small></div>
+            <div class="ro"><span>Dernière bille</span><strong id="gLast">—</strong></div>
+          </div>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">Le lien avec la pièce de monnaie</div>
+          <div class="boite-corps">
+            <p>À chaque clou, la bille « lance une pièce » : <b>droite = Pile</b> (probabilité p), <b>gauche = Face</b>.</p>
+            <p>Après n rangées, le numéro k de la case est le <b>nombre de rebonds à droite</b>, donc le nombre de succès :
+              X suit la loi <b>ℬ(n ; p)</b>.</p>
+            <p>Les cases du milieu se remplissent plus : beaucoup de chemins y mènent, comme dans l'arbre de l'étape 2.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. CONTRÔLE QUALITÉ ==================== -->
+  <section class="tabpanel" id="tab-qualite" role="tabpanel" aria-labelledby="t-qualite" hidden>
+    <div class="stack">
+      <div class="boite orange">
+        <div class="boite-titre">Étude de cas : production de batteries</div>
+        <div class="boite-corps">
+          <p>Une entreprise produit des batteries au nickel-cadmium, expédiées par <b>lots de 75</b>. La probabilité qu'une batterie
+            soit non conforme est <b>p = 0,04</b>. Le client <b>refuse</b> tout lot contenant <b>plus de 5</b> batteries défectueuses.</p>
+          <p>Le directeur juge le risque acceptable s'il est <b>inférieur à 5 %</b>. Faut-il modifier la chaîne de production ?</p>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head"><h2>Contrôler des lots</h2><span class="pill" id="qPill">ℬ(75 ; 0,04)</span></div>
+          <div class="lot-box"><svg class="lot" id="qLot" role="img" aria-label="Lot de batteries contrôlé"></svg></div>
+          <div class="verdict" id="qVerdict" aria-live="polite"><span class="cap">Contrôlez un premier lot : chaque batterie défectueuse apparaît en rouge.</span></div>
+          <div class="actions" id="qActions">
+            <button type="button" class="btn primary" data-n="1">Contrôler 1 lot</button>
+            <button type="button" class="btn" data-n="10">10 lots</button>
+            <button type="button" class="btn" data-n="100">100 lots</button>
+            <button type="button" class="btn" data-n="1000">1 000 lots</button>
+            <button type="button" class="btn ghost" id="qReset">Réinitialiser</button>
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="qn">Taille du lot</label><output id="qnOut" for="qn">n = 75</output></div>
+            <input type="range" id="qn" min="10" max="150" step="5" value="75">
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="qp">Probabilité de défaut</label><output id="qpOut" for="qp">p = 0,040</output></div>
+            <input type="range" id="qp" min="0.005" max="0.15" step="0.005" value="0.04">
+          </div>
+          <div class="control">
+            <div class="control-row"><label for="qs">Lot refusé si le nombre de défauts dépasse</label><output id="qsOut" for="qs">5</output></div>
+            <input type="range" id="qs" min="0" max="15" step="1" value="5">
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="panel">
+            <div class="panel-head"><h2>Nombre de défauts par lot</h2></div>
+            <svg class="chart" id="qHist" role="img" aria-label="Histogramme du nombre de défauts par lot"></svg>
+            <div class="legend"><span>lots acceptés</span><span class="badl">lots refusés</span><span class="dot" id="qLegT">P(X = k)</span></div>
+            <div class="readouts">
+              <div class="ro"><span>Lots contrôlés</span><strong id="qN">0</strong></div>
+              <div class="ro"><span>Lots refusés</span><strong id="qR">0</strong></div>
+              <div class="ro hl"><span>Taux de rejet</span><strong id="qT">—</strong></div>
+            </div>
+            <div class="opts"><label><input type="checkbox" id="qTheo"> Afficher le calcul théorique (calculatrice)</label></div>
+            <div class="theory" id="qTheory" hidden></div>
+          </div>
+          <div class="boite">
+            <div class="boite-titre">Et si on améliorait la production ?</div>
+            <div class="boite-corps">
+              <p>Réglez p = 0,02 puis contrôlez 1 000 lots : que devient le taux de rejet ? Le directeur est-il satisfait ?</p>
+              <p>Autre piste : que se passe-t-il si le client accepte jusqu'à 6 défauts par lot ?</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Simulation — Lycée professionnel · Mathématiques BTS · Loi binomiale</footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- Outils ---------- */
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const fr = (x, d = 2) => Number(x).toFixed(d).replace(".", ",");
+const frInt = x => Number(x).toLocaleString("fr-FR");
+const pct = (x, d = 1) => fr(100 * x, d) + " %";
+const cssv = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const LNF = [0];
+for (let i = 1; i <= 400; i++) LNF[i] = LNF[i - 1] + Math.log(i);
+const comb = (n, k) => Math.round(Math.exp(LNF[n] - LNF[k] - LNF[n - k]));
+function pmf(n, p, k) {
+  if (k < 0 || k > n) return 0;
+  if (p <= 0) return k === 0 ? 1 : 0;
+  if (p >= 1) return k === n ? 1 : 0;
+  return Math.exp(LNF[n] - LNF[k] - LNF[n - k] + k * Math.log(p) + (n - k) * Math.log(1 - p));
+}
+const law = (n, p) => Array.from({ length: n + 1 }, (_, k) => pmf(n, p, k));
+function tirage(n, p) { let x = 0; for (let i = 0; i < n; i++) if (Math.random() < p) x++; return x; }
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const a in attrs) e.setAttribute(a, attrs[a]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function setFill(r) { const v = (r.value - r.min) / (r.max - r.min) * 100; r.style.setProperty("--fill", v + "%"); }
+function bindRange(r, cb) { setFill(r); r.addEventListener("input", () => { setFill(r); cb(+r.value); }); }
+function niceMax(v) {
+  const steps = [0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1];
+  for (const s of steps) if (v <= s) return s;
+  return 1;
+}
+function niceStep(range, target) {
+  const raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (raw <= m * mag) return m * mag;
+  return 10 * mag;
+}
+function flip(node) { node.classList.remove("flip"); void node.offsetWidth; node.classList.add("flip"); }
+function setCoin(node, pile) {
+  node.textContent = pile ? "P" : "F";
+  node.classList.toggle("pile", pile);
+  node.classList.toggle("face", !pile);
+}
+const KCOL = ["#7c8596", "#284678", "#2c8a5a", "#f37825", "#b23a48"];
+
+/* Histogramme générique : fréquences observées + probabilités théoriques */
+function drawHist(svg, o) {
+  const W = 560, H = 290, L = 50, R = 12, T = 16, B = 42;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = "";
+  const ks = o.kmax - o.kmin + 1, bw = (W - L - R) / ks;
+  let m = 0;
+  for (let k = o.kmin; k <= o.kmax; k++) {
+    if (o.N) m = Math.max(m, o.counts[k] / o.N);
+    if (o.theo) m = Math.max(m, o.theo[k]);
+  }
+  const ymax = niceMax(m * 1.08 || 0.1);
+  const y = v => T + (H - T - B) * (1 - v / ymax);
+  const nt = ymax <= 0.05 ? 5 : ymax <= 0.3 ? (ymax * 20 <= 6 ? ymax * 20 : 6) : 5;
+  for (let i = 0; i <= nt; i++) {
+    const v = ymax * i / nt;
+    el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "gridl" }, svg);
+    el("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, svg, fr(v, ymax <= 0.05 ? 3 : 2));
+  }
+  el("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), class: "axis" }, svg);
+  const lstep = ks > 40 ? 5 : ks > 20 ? 2 : 1;
+  for (let k = o.kmin; k <= o.kmax; k++) {
+    const x0 = L + (k - o.kmin) * bw;
+    if (o.N && o.counts[k]) {
+      const f = o.counts[k] / o.N;
+      el("rect", { x: x0 + bw * 0.12, width: Math.max(1, bw * 0.76), y: y(f), height: y(0) - y(f),
+        class: "bar" + (o.isBad && o.isBad(k) ? " bad" : "") }, svg);
+    }
+    if ((k - o.kmin) % lstep === 0) el("text", { x: x0 + bw / 2, y: H - B + 16, "text-anchor": "middle" }, svg, k);
+  }
+  if (o.seuil != null && o.seuil >= o.kmin && o.seuil < o.kmax) {
+    const xs = L + (o.seuil + 1 - o.kmin) * bw;
+    el("line", { x1: xs, x2: xs, y1: T, y2: y(0), class: "seuil" }, svg);
+    el("text", { x: xs + 5, y: T + 10, class: "badlab" }, svg, "refus →");
+  }
+  if (o.theo) {
+    for (let k = o.kmin; k <= o.kmax; k++) {
+      const x0 = L + (k - o.kmin) * bw, v = o.theo[k];
+      if (v < ymax * 0.004) continue;
+      el("line", { x1: x0 + bw * 0.08, x2: x0 + bw * 0.92, y1: y(v), y2: y(v), class: "theo" }, svg);
+      if (bw > 9) el("circle", { cx: x0 + bw / 2, cy: y(v), r: Math.min(3.6, bw / 5), class: "theo-dot" }, svg);
+    }
+  }
+  el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", class: "title" }, svg, o.xTitle || "valeur k de X");
+  el("text", { x: 12, y: (T + H - B) / 2, transform: `rotate(-90 12 ${(T + H - B) / 2})`, "text-anchor": "middle", class: "title" }, svg, "fréquence");
+}
+
+/* ---------- Onglets ---------- */
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function showTab(name) {
+  tabs.forEach(t => {
+    const on = t.dataset.tab === name;
+    t.setAttribute("aria-selected", on);
+    $("tab-" + t.dataset.tab).hidden = !on;
+  });
+  if (history.replaceState) history.replaceState(null, "", "#" + name);
+  if (name === "galton") { gLayout(); gDraw(); }
+}
+tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+/* =============== 1. UNE PIÈCE =============== */
+const c1 = { p: 0.5, N: 0, K: 0, freqs: [], last: [] };
+function c1Reset() { c1.N = 0; c1.K = 0; c1.freqs = []; c1.last = []; $("c1Coin").textContent = "?"; $("c1Coin").className = "coin big"; c1Render(); }
+function c1Throw(n) {
+  let pile = false;
+  for (let i = 0; i < n; i++) {
+    pile = Math.random() < c1.p;
+    c1.N++; if (pile) c1.K++;
+    c1.freqs.push(c1.K / c1.N);
+    c1.last.push(pile); if (c1.last.length > 40) c1.last.shift();
+  }
+  const coin = $("c1Coin"); setCoin(coin, pile); flip(coin);
+  c1Render();
+}
+function c1Render() {
+  $("c1N").textContent = frInt(c1.N);
+  $("c1K").textContent = frInt(c1.K);
+  $("c1F").textContent = c1.N ? fr(c1.K / c1.N, 3) : "—";
+  $("c1Strip").innerHTML = c1.last.map(v => `<i class="${v ? "p" : "f"}">${v ? "P" : "F"}</i>`).join("");
+  const svg = $("c1Graph"), W = 560, H = 280, L = 44, R = 14, T = 14, B = 40;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const xmax = Math.max(10, c1.N);
+  const x = i => L + (W - L - R) * i / xmax, y = v => T + (H - T - B) * (1 - v);
+  for (let v = 0; v <= 1.0001; v += 0.25) {
+    el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "gridl" }, svg);
+    el("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, svg, fr(v, 2));
+  }
+  const st = niceStep(xmax, 5);
+  for (let t = 0; t <= xmax + 1e-9; t += st) el("text", { x: x(t), y: H - B + 16, "text-anchor": "middle" }, svg, frInt(t));
+  el("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), class: "axis" }, svg);
+  el("line", { x1: L, x2: W - R, y1: y(c1.p), y2: y(c1.p), class: "ref" }, svg);
+  el("text", { x: W - R - 2, y: y(c1.p) - 6, "text-anchor": "end", class: "reflab" }, svg, "p = " + fr(c1.p, 2));
+  if (c1.N) {
+    const step = Math.max(1, Math.ceil(c1.N / 700));
+    let d = "";
+    for (let i = 0; i < c1.N; i += step) d += (d ? "L" : "M") + x(i + 1).toFixed(1) + " " + y(c1.freqs[i]).toFixed(1);
+    d += "L" + x(c1.N).toFixed(1) + " " + y(c1.freqs[c1.N - 1]).toFixed(1);
+    el("path", { d, class: "curve" }, svg);
+  }
+  el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", class: "title" }, svg, "nombre de lancers");
+}
+bindRange($("c1p"), v => { c1.p = v; $("c1pOut").textContent = "p = " + fr(v, 2); c1Reset(); });
+document.querySelectorAll("#tab-piece .chip").forEach(b => b.addEventListener("click", () => {
+  const r = $("c1p"); r.value = b.dataset.p; r.dispatchEvent(new Event("input"));
+}));
+document.querySelectorAll("#c1Actions [data-n]").forEach(b => b.addEventListener("click", () => c1Throw(+b.dataset.n)));
+$("c1Reset").addEventListener("click", c1Reset);
+
+/* =============== 2. SCHÉMA DE BERNOULLI =============== */
+const c2 = { n: 3, p: 0.5, leaf: [], N: 0, lastLeaf: -1 };
+function leafSeq(i, n) { let s = ""; for (let b = n - 1; b >= 0; b--) s += (i >> b) & 1 ? "F" : "P"; return s; }
+function leafK(i, n) { let k = 0; for (let b = 0; b < n; b++) if (!((i >> b) & 1)) k++; return k; }
+function c2Reset() {
+  c2.leaf = new Array(1 << c2.n).fill(0); c2.N = 0; c2.lastLeaf = -1;
+  const row = $("c2Coins"); row.innerHTML = "";
+  for (let i = 0; i < c2.n; i++) { const c = document.createElement("div"); c.className = "coin"; c.textContent = "?"; row.appendChild(c); }
+  $("c2Res").textContent = "Lancez les pièces : le chemin suivi s'allume dans l'arbre.";
+  $("c2Pill").textContent = `ℬ(${c2.n} ; ${fr(c2.p, 2).replace(/0$/, "")})`;
+  c2Render();
+}
+function c2Throw(times) {
+  let leaf = 0;
+  for (let t = 0; t < times; t++) {
+    leaf = 0;
+    for (let i = 0; i < c2.n; i++) leaf = (leaf << 1) | (Math.random() < c2.p ? 0 : 1);
+    c2.leaf[leaf]++; c2.N++;
+  }
+  c2.lastLeaf = leaf;
+  const seq = leafSeq(leaf, c2.n), coins = [...$("c2Coins").children];
+  coins.forEach((c, i) => { setCoin(c, seq[i] === "P"); c.style.animationDelay = (i * 0.12) + "s"; flip(c); });
+  const k = leafK(leaf, c2.n);
+  $("c2Res").innerHTML = (times > 1 ? `Dernière issue sur ${frInt(times)} : ` : "Issue : ") +
+    `<b>${seq.split("").join(" ")}</b> → X = <b>${k}</b> succès`;
+  c2Render();
+}
+function c2Render() {
+  const n = c2.n, p = c2.p, q = 1 - p, leaves = 1 << n;
+  const svg = $("c2Tree"), rowH = n === 4 ? 24 : 32, W = 640, H = leaves * rowH + 12;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const x0 = 18, xl = 330, colX = L => x0 + L * (xl - x0) / n;
+  const nodeY = (L, i) => { const span = 1 << (n - L); return 6 + (i * span + span / 2) * rowH; };
+  const hotSeq = c2.lastLeaf >= 0 ? leafSeq(c2.lastLeaf, n) : null;
+  const isHot = (L, i) => hotSeq && (c2.lastLeaf >> (n - L)) === i;
+  // feuilles : fond surligné
+  for (let i = 0; i < leaves; i++) {
+    el("rect", { x: xl + 8, y: nodeY(n, i) - rowH / 2 + 2, width: W - xl - 10, height: rowH - 4, rx: 5,
+      class: "leafbg" + (i === c2.lastLeaf ? " hot" : "") }, svg);
+  }
+  // arêtes
+  for (let L = 0; L < n; L++) for (let i = 0; i < (1 << L); i++) for (const c of [0, 1]) {
+    const j = 2 * i + c, hot = isHot(L + 1, j);
+    const xa = colX(L), ya = nodeY(L, i), xb = colX(L + 1), yb = nodeY(L + 1, j);
+    el("path", { d: `M${xa} ${ya} L${xb} ${yb}`, class: "edge" + (hot ? " hot" : "") }, svg);
+    const mx = (xa + xb) / 2, my = (ya + yb) / 2;
+    el("text", { x: mx, y: my + (c ? 13 : -5), "text-anchor": "middle" }, svg, fr(c ? q : p, 2));
+    el("text", { x: xb - 4, y: yb + (c ? 15 : -7), "text-anchor": "end", class: "lbl " + (c ? "f" : "p") }, svg, c ? "F" : "P");
+  }
+  // nœuds
+  for (let L = 0; L <= n; L++) for (let i = 0; i < (1 << L); i++) {
+    const hot = L === 0 ? c2.lastLeaf >= 0 : isHot(L, i);
+    el("circle", { cx: colX(L), cy: nodeY(L, i), r: 4.2, class: "node" + (hot ? " hot" : "") }, svg);
+  }
+  // étiquettes des feuilles
+  for (let i = 0; i < leaves; i++) {
+    const yy = nodeY(n, i) + 4, k = leafK(i, n), pr = Math.pow(p, k) * Math.pow(q, n - k);
+    el("text", { x: xl + 16, y: yy, class: "seq" }, svg, leafSeq(i, n));
+    const g = el("g", {}, svg);
+    el("rect", { x: xl + 76, y: yy - 13, width: 50, height: 18, rx: 9, fill: KCOL[k] }, g);
+    el("text", { x: xl + 101, y: yy, "text-anchor": "middle", fill: "#fff", style: "fill:#fff;font-weight:600" }, g, "X = " + k);
+    el("text", { x: xl + 200, y: yy, "text-anchor": "end" }, svg, fr(pr, 4));
+    el("text", { x: W - 14, y: yy, "text-anchor": "end", class: "cnt" }, svg, "× " + frInt(c2.leaf[i]));
+  }
+  // tableau
+  const body = $("c2Body"); body.innerHTML = "";
+  let totC = 0, totP = 0;
+  for (let k = n; k >= 0; k--) {
+    let cnt = 0; for (let i = 0; i < leaves; i++) if (leafK(i, n) === k) cnt += c2.leaf[i];
+    const C = comb(n, k), P = pmf(n, p, k); totC += C; totP += P;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><span class="kchip" style="--k:${KCOL[k]}">${k}</span></td><td>${C}</td>` +
+      `<td>${C} × ${fr(Math.pow(p, k) * Math.pow(q, n - k), 4)} = ${fr(P, 4)}</td>` +
+      `<td>${frInt(cnt)}</td><td>${c2.N ? fr(cnt / c2.N, 4) : "—"}</td>`;
+    body.appendChild(tr);
+  }
+  $("c2TotC").textContent = totC; $("c2TotP").textContent = fr(totP, 4); $("c2TotN").textContent = frInt(c2.N);
+}
+document.querySelectorAll("#c2Seg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#c2Seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  c2.n = +b.dataset.n; c2Reset();
+}));
+bindRange($("c2p"), v => { c2.p = v; $("c2pOut").textContent = "p = " + fr(v, 2); c2Reset(); });
+document.querySelectorAll("#tab-schema .chip").forEach(b => b.addEventListener("click", () => {
+  const r = $("c2p"); r.value = b.dataset.p; r.dispatchEvent(new Event("input"));
+}));
+document.querySelectorAll("#c2Actions [data-n]").forEach(b => b.addEventListener("click", () => c2Throw(+b.dataset.n)));
+$("c2Reset").addEventListener("click", c2Reset);
+
+/* =============== 3. LOI BINOMIALE =============== */
+const c3 = { n: 10, p: 0.5, counts: [], N: 0, s1: 0, s2: 0 };
+function c3Reset() {
+  c3.counts = new Array(c3.n + 1).fill(0); c3.N = 0; c3.s1 = 0; c3.s2 = 0;
+  $("c3Bet").max = c3.n;
+  $("c3Pill").textContent = `ℬ(${c3.n} ; ${fr(c3.p, 2)})`;
+  $("c3Last").textContent = "Dernière expérience : —"; $("c3Dots").innerHTML = "";
+  c3Render();
+}
+function c3Throw(times) {
+  let seq = [];
+  for (let t = 0; t < times; t++) {
+    let x = 0;
+    if (t === times - 1) { seq = []; for (let i = 0; i < c3.n; i++) { const pl = Math.random() < c3.p; seq.push(pl); if (pl) x++; } }
+    else x = tirage(c3.n, c3.p);
+    c3.counts[x]++; c3.N++; c3.s1 += x; c3.s2 += x * x;
+  }
+  const x = seq.filter(Boolean).length;
+  $("c3Last").innerHTML = `Dernière expérience : <b>${x}</b> Pile sur ${c3.n} lancers → X = <b>${x}</b>`;
+  $("c3Dots").innerHTML = seq.map(v => `<i class="${v ? "p" : ""}"></i>`).join("");
+  c3Render();
+}
+function c3Render() {
+  const n = c3.n, p = c3.p, theoOn = $("c3Theo").checked, th = law(n, p);
+  const E = n * p, sig = Math.sqrt(n * p * (1 - p));
+  $("c3N").textContent = frInt(c3.N);
+  const m = c3.N ? c3.s1 / c3.N : null;
+  const s = c3.N ? Math.sqrt(Math.max(0, c3.s2 / c3.N - m * m)) : null;
+  $("c3M").textContent = m == null ? "—" : fr(m, 2);
+  $("c3S").textContent = s == null ? "—" : fr(s, 2);
+  $("c3E").textContent = theoOn ? "E(X) = " + fr(E, 2) : "";
+  $("c3Sig").textContent = theoOn ? "σ(X) = " + fr(sig, 2) : "";
+  $("c3LegT").hidden = !theoOn;
+  drawHist($("c3Hist"), { kmin: 0, kmax: n, counts: c3.counts, N: c3.N, theo: theoOn ? th : null });
+  // défi
+  const msg = $("c3Msg"), bet = $("c3Bet").value;
+  if (c3.N >= 100) {
+    let mode = 0; for (let k = 1; k <= n; k++) if (c3.counts[k] > c3.counts[mode]) mode = k;
+    let tmode = 0; for (let k = 1; k <= n; k++) if (th[k] > th[tmode]) tmode = k;
+    msg.hidden = false;
+    let txt = `Valeur la plus fréquente : <b>X = ${mode}</b> (${pct(c3.counts[mode] / c3.N)} des répétitions).`;
+    if (bet !== "") txt += +bet === mode ? " Pari gagné !" : ` Votre pari (X = ${bet}) est perdu.`;
+    if (theoOn) txt += ` Valeur la plus probable selon la loi : X = ${tmode}, avec P(X = ${tmode}) ≈ ${fr(th[tmode], 3)}.`;
+    msg.innerHTML = txt;
+    msg.className = "msg" + (bet === "" ? "" : +bet === mode ? " ok" : " ko");
+  } else msg.hidden = true;
+}
+bindRange($("c3n"), v => { c3.n = v; $("c3nOut").textContent = "n = " + v; c3Reset(); });
+bindRange($("c3p"), v => { c3.p = v; $("c3pOut").textContent = "p = " + fr(v, 2); c3Reset(); });
+$("c3Theo").addEventListener("change", c3Render);
+$("c3Bet").addEventListener("input", c3Render);
+document.querySelectorAll("#c3Actions [data-n]").forEach(b => b.addEventListener("click", () => c3Throw(+b.dataset.n)));
+$("c3Reset").addEventListener("click", c3Reset);
+
+/* =============== 4. PLANCHE DE GALTON =============== */
+const cv = $("gCanvas"), ctx = cv.getContext("2d");
+const G = { n: 10, p: 0.5, counts: [], balls: [], queue: 0, N: 0, s1: 0, last: null, running: false, spawnAcc: 0, prev: 0, geo: null };
+function gReset() {
+  G.counts = new Array(G.n + 1).fill(0); G.balls = []; G.queue = 0; G.N = 0; G.s1 = 0; G.last = null;
+  $("gPill").textContent = `ℬ(${G.n} ; ${fr(G.p, 2)})`;
+  gLayout(); gDraw(); gReadouts();
+}
+function gLayout() {
+  const W = cv.clientWidth; if (!W) return;
+  const H = Math.round(Math.min(560, Math.max(400, W * 0.9)));
+  cv.style.height = H + "px";
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = G.n;
+  const dx = Math.min((W - 24) / (n + 1), 52);
+  const pegsH = H * 0.5;
+  const dy = Math.min(dx * 0.95, (pegsH - 40) / n);
+  const top = 46;
+  G.geo = { W, H, dx, dy, top, cx: W / 2, pegR: Math.max(2.4, dx * 0.08), ballR: Math.max(3, Math.min(7, dx * 0.16)),
+    binTop: top + n * dy + 10, binBottom: H - 26 };
+}
+const pegX = (r, j) => G.geo.cx + (j - r / 2) * G.geo.dx;
+const pegY = r => G.geo.top + r * G.geo.dy;
+function gSpawn() { G.balls.push({ L: 0, k: 0, t: 0, dir: Math.random() < G.p ? 1 : 0, fall: false, path: [] }); }
+function gLand(b) {
+  G.counts[b.k]++; G.N++; G.s1 += b.k; G.last = b.k; gReadouts();
+}
+function gTick(ts) {
+  const dt = Math.min(0.05, (ts - (G.prev || ts)) / 1000); G.prev = ts;
+  const fast = G.queue > 30 || G.balls.length > 40;
+  const stepT = fast ? 0.07 : 0.16, spawnEvery = fast ? 0.02 : 0.11;
+  G.spawnAcc += dt;
+  while (G.queue > 0 && G.spawnAcc >= spawnEvery) { gSpawn(); G.queue--; G.spawnAcc -= spawnEvery; }
+  if (G.queue === 0) G.spawnAcc = Math.min(G.spawnAcc, spawnEvery);
+  for (const b of G.balls) {
+    b.t += dt / (b.fall ? stepT * 2.2 : stepT);
+    while (b.t >= 1 && !b.done) {
+      b.t -= 1;
+      if (b.fall) { b.done = true; gLand(b); break; }
+      b.k += b.dir; b.L++;
+      if (b.L >= G.n) { b.fall = true; }
+      else b.dir = Math.random() < G.p ? 1 : 0;
+    }
+  }
+  G.balls = G.balls.filter(b => !b.done);
+  gDraw();
+  if (G.balls.length || G.queue > 0) requestAnimationFrame(gTick);
+  else { G.running = false; G.prev = 0; }
+}
+function gRun() { if (!G.running) { G.running = true; G.prev = 0; requestAnimationFrame(gTick); } }
+function ballPos(b) {
+  const g = G.geo, rr = g.pegR + g.ballR;
+  if (b.fall) {
+    const x = pegX(G.n, b.k), y0 = pegY(G.n) - rr, y1 = g.binBottom - g.ballR;
+    return [x, y0 + (y1 - y0) * b.t * b.t];
+  }
+  const xa = pegX(b.L, b.k), ya = pegY(b.L) - rr, xb = pegX(b.L + 1, b.k + b.dir), yb = pegY(b.L + 1) - rr;
+  const t = b.t;
+  return [xa + (xb - xa) * t, ya + (yb - ya) * t - Math.sin(Math.PI * t) * g.dy * 0.35];
+}
+function gDraw() {
+  if (!G.geo || !cv.clientWidth) return;
+  const g = G.geo, n = G.n;
+  const C = { ink: cssv("--ink"), muted: cssv("--muted"), peg: cssv("--peg"), bar: cssv("--bar"), blue: cssv("--blue"),
+    accent: cssv("--accent"), line: cssv("--grid-strong"), bg: cssv("--bg") };
+  ctx.clearRect(0, 0, g.W, g.H);
+  // entonnoir
+  ctx.strokeStyle = C.line; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(g.cx - 34, 6); ctx.lineTo(g.cx - 8, g.top - 20); ctx.moveTo(g.cx + 34, 6); ctx.lineTo(g.cx + 8, g.top - 20); ctx.stroke();
+  // repères gauche / droite
+  ctx.font = "600 12px Inter, sans-serif"; ctx.textBaseline = "middle";
+  let tl = "← Face : gauche (1 − p)", tr = "Pile : droite (p) →";
+  if (ctx.measureText(tl).width > g.cx - 50) { tl = "← Face (1 − p)"; tr = "Pile (p) →"; }
+  ctx.fillStyle = C.blue; ctx.textAlign = "right"; ctx.fillText(tl, g.cx - 40, 16);
+  ctx.fillStyle = C.accent; ctx.textAlign = "left"; ctx.fillText(tr, g.cx + 40, 16);
+  // clous
+  ctx.fillStyle = C.peg;
+  for (let r = 0; r < n; r++) for (let j = 0; j <= r; j++) { ctx.beginPath(); ctx.arc(pegX(r, j), pegY(r), g.pegR, 0, 2 * Math.PI); ctx.fill(); }
+  // cases
+  const half = g.dx / 2;
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1.5;
+  for (let k = 0; k <= n + 1; k++) {
+    const x = g.cx + (k - n / 2) * g.dx - half;
+    ctx.beginPath(); ctx.moveTo(x, g.binTop); ctx.lineTo(x, g.binBottom); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(g.cx - (n / 2 + 0.5) * g.dx, g.binBottom); ctx.lineTo(g.cx + (n / 2 + 0.5) * g.dx, g.binBottom); ctx.stroke();
+  // barres
+  const th = law(n, G.p), theoOn = $("gTheo").checked;
+  let mx = 1; for (let k = 0; k <= n; k++) { mx = Math.max(mx, G.counts[k]); if (theoOn) mx = Math.max(mx, G.N * th[k]); }
+  const hMax = g.binBottom - g.binTop - 14;
+  ctx.fillStyle = C.bar;
+  for (let k = 0; k <= n; k++) {
+    if (!G.counts[k]) continue;
+    const h = G.counts[k] / mx * hMax, x = pegX(n, k);
+    ctx.fillRect(x - half + 3, g.binBottom - h, g.dx - 6, h);
+  }
+  // effectifs théoriques
+  if (theoOn && G.N) {
+    ctx.strokeStyle = C.accent; ctx.fillStyle = C.accent; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let k = 0; k <= n; k++) { const x = pegX(n, k), y = g.binBottom - G.N * th[k] / mx * hMax; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    for (let k = 0; k <= n; k++) { ctx.beginPath(); ctx.arc(pegX(n, k), g.binBottom - G.N * th[k] / mx * hMax, 3.4, 0, 2 * Math.PI); ctx.fill(); }
+  }
+  // numéros des cases et effectifs
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  const lstep = g.dx < 22 ? 2 : 1;
+  for (let k = 0; k <= n; k++) {
+    const x = pegX(n, k);
+    if (k % lstep === 0) { ctx.fillStyle = C.ink; ctx.font = "600 12px 'JetBrains Mono', monospace"; ctx.fillText(k, x, g.H - 9); }
+    if (G.counts[k] && g.dx >= 26) {
+      const h = G.counts[k] / mx * hMax; ctx.fillStyle = C.muted; ctx.font = "500 10.5px 'JetBrains Mono', monospace";
+      ctx.fillText(G.counts[k], x, Math.max(g.binTop + 10, g.binBottom - h - 4));
+    }
+  }
+  ctx.fillStyle = C.muted; ctx.font = "500 11px Inter, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("case k = nombre de rebonds à droite", 8, g.binTop - 2);
+  // billes
+  ctx.fillStyle = C.accent;
+  for (const b of G.balls) { const [x, y] = ballPos(b); ctx.beginPath(); ctx.arc(x, y, g.ballR, 0, 2 * Math.PI); ctx.fill(); }
+}
+function gReadouts() {
+  $("gN").textContent = frInt(G.N);
+  $("gM").textContent = G.N ? fr(G.s1 / G.N, 2) : "—";
+  $("gE").textContent = $("gTheo").checked ? "E(X) = " + fr(G.n * G.p, 2) : "";
+  $("gLast").textContent = G.last == null ? "—" : "k = " + G.last;
+  $("gLegT").hidden = !$("gTheo").checked;
+}
+bindRange($("gn"), v => { G.n = v; $("gnOut").textContent = "n = " + v; gReset(); });
+bindRange($("gp"), v => { G.p = v; $("gpOut").textContent = "p = " + fr(v, 2); gReset(); });
+$("gTheo").addEventListener("change", () => { gReadouts(); gDraw(); });
+document.querySelectorAll("#gActions [data-n]").forEach(b => b.addEventListener("click", () => {
+  const m = +b.dataset.n;
+  if (b.dataset.instant) {
+    for (let i = 0; i < m; i++) { const k = tirage(G.n, G.p); G.counts[k]++; G.N++; G.s1 += k; G.last = k; }
+    gReadouts(); gDraw();
+  } else { G.queue += m; gRun(); }
+}));
+$("gReset").addEventListener("click", gReset);
+if (window.ResizeObserver) new ResizeObserver(() => { gLayout(); gDraw(); }).observe(cv);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", gDraw);
+
+/* =============== 5. CONTRÔLE QUALITÉ =============== */
+const Q = { n: 75, p: 0.04, s: 5, counts: [], N: 0, R: 0, lot: null, lotNo: 0 };
+function qReset() {
+  Q.counts = new Array(Q.n + 1).fill(0); Q.N = 0; Q.R = 0; Q.lot = null; Q.lotNo = 0;
+  $("qPill").textContent = `ℬ(${Q.n} ; ${fr(Q.p, 3).replace(/0$/, "")})`;
+  $("qVerdict").innerHTML = '<span class="cap">Contrôlez un premier lot : chaque batterie défectueuse apparaît en rouge.</span>';
+  qRender();
+}
+function qControl(times) {
+  let lot = null;
+  for (let t = 0; t < times; t++) {
+    let x = 0;
+    if (t === times - 1) { lot = []; for (let i = 0; i < Q.n; i++) { const d = Math.random() < Q.p; lot.push(d); if (d) x++; } }
+    else x = tirage(Q.n, Q.p);
+    Q.counts[x]++; Q.N++; if (x > Q.s) Q.R++;
+  }
+  Q.lot = lot; Q.lotNo = Q.N;
+  const x = lot.filter(Boolean).length, ko = x > Q.s;
+  $("qVerdict").innerHTML = `<span>Lot n° ${frInt(Q.lotNo)} : <b>${x}</b> batterie${x > 1 ? "s" : ""} défectueuse${x > 1 ? "s" : ""}</span>` +
+    `<span class="stamp ${ko ? "ko" : "ok"}">${ko ? "Lot refusé" : "Lot accepté"}</span>`;
+  qRender();
+}
+function qRender() {
+  // lot
+  const svg = $("qLot"), n = Q.n, cols = n <= 75 ? 15 : 25, rows = Math.ceil(n / cols);
+  const cw = 600 / cols, ch = 42, W = 600, H = rows * ch + 8;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const c = i % cols, r = Math.floor(i / cols), d = Q.lot ? Q.lot[i] : false;
+    const x = c * cw + cw * 0.22, y = r * ch + 10, w = cw * 0.56, h = ch - 16;
+    el("rect", { x: x + w * 0.3, y: y - 4, width: w * 0.4, height: 5, rx: 1.5, class: "cap" + (d ? " def" : "") }, svg);
+    el("rect", { x, y, width: w, height: h, rx: 3, class: "bat" + (d ? " def" : "") }, svg);
+  }
+  // histogramme
+  const th = law(Q.n, Q.p), theoOn = $("qTheo").checked;
+  let kmax = Q.s + 4, cum = 0;
+  for (let k = 0; k <= Q.n; k++) { cum += th[k]; if (cum > 0.9995) { kmax = Math.max(kmax, k); break; } }
+  for (let k = 0; k <= Q.n; k++) if (Q.counts[k]) kmax = Math.max(kmax, k);
+  kmax = Math.min(kmax, Q.n);
+  drawHist($("qHist"), { kmin: 0, kmax, counts: Q.counts, N: Q.N, theo: theoOn ? th : null, isBad: k => k > Q.s,
+    seuil: Q.s, xTitle: "nombre k de batteries défectueuses dans le lot" });
+  $("qLegT").hidden = !theoOn;
+  $("qN").textContent = frInt(Q.N); $("qR").textContent = frInt(Q.R);
+  $("qT").textContent = Q.N ? pct(Q.R / Q.N) : "—";
+  // calcul théorique
+  const box = $("qTheory"); box.hidden = !theoOn;
+  if (theoOn) {
+    let cdf = 0; for (let k = 0; k <= Q.s; k++) cdf += th[k];
+    const risk = 1 - cdf, ok = risk < 0.05;
+    box.innerHTML =
+      `<div>X = nombre de batteries défectueuses dans un lot. C'est le nombre de succès d'un schéma de Bernoulli de paramètres n = ${Q.n} et p = ${fr(Q.p, 3)}, donc <b>X ∼ ℬ(${Q.n} ; ${fr(Q.p, 3)})</b>.</div>` +
+      `<div><span class="formule">P(X &gt; ${Q.s}) = 1 − P(X ≤ ${Q.s}) ≈ 1 − ${fr(cdf, 3)} ≈ ${fr(risk, 3)}</span></div>` +
+      `<div>Espérance : E(X) = ${Q.n} × ${fr(Q.p, 3)} = ${fr(Q.n * Q.p, 2)} défaut(s) par lot en moyenne ; σ(X) ≈ ${fr(Math.sqrt(Q.n * Q.p * (1 - Q.p)), 2)}.</div>` +
+      `<div class="msg ${ok ? "ok" : "ko"}">Risque de rejet ≈ <b>${pct(risk)}</b> : ${ok ? "inférieur" : "supérieur"} à la tolérance de 5 %. ` +
+      (ok ? "Le risque est acceptable." : "La fiabilité de la production doit être améliorée.") + `</div>`;
+  }
+}
+bindRange($("qn"), v => { Q.n = v; $("qnOut").textContent = "n = " + v; qReset(); });
+bindRange($("qp"), v => { Q.p = v; $("qpOut").textContent = "p = " + fr(v, 3); qReset(); });
+bindRange($("qs"), v => { Q.s = v; $("qsOut").textContent = v; qReset(); });
+$("qTheo").addEventListener("change", qRender);
+document.querySelectorAll("#qActions [data-n]").forEach(b => b.addEventListener("click", () => qControl(+b.dataset.n)));
+$("qReset").addEventListener("click", qReset);
+
+/* ---------- Démarrage ---------- */
+c1Reset(); c2Reset(); c3Reset(); qReset(); gReset();
+function fromHash() { const h = location.hash.slice(1); if (tabs.some(t => t.dataset.tab === h)) showTab(h); }
+window.addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>
