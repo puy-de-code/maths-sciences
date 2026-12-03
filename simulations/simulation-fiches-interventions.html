@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probabilités conditionnelles — les 200 fiches d'intervention</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Le classeur de l'atelier : les 200 fiches d'intervention de l'année, que l'on mélange, trie et filtre.
+   « Sachant que » = on éteint les fiches hors condition : l'univers se réduit sous les yeux des élèves. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #1c2433; --muted: #5a6476; --line: #dde2ea;
+  --accent: #f37825; --accent-ink: #b9530f; --accent-soft: #fef2e8;
+  --blue: #284678; --blue-soft: #eef2f8; --data: #2f6fc0;
+  --mc: #284678; --mc-ink: #ffffff;      /* moteur, transmission, électricité */
+  --ch: #7a6a55; --ch-ink: #ffffff;      /* train de chenilles */
+  --good: #2c8a5a; --bad: #c8323f; --bad-soft: #fbe9ea;
+  --grid-strong: #cfd6e1; --peg: #7c8596;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+    --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435; --data: #7fb0f0;
+    --mc: #6f93c9; --mc-ink: #0e131b; --ch: #a8977f; --ch-ink: #0e131b;
+    --good: #5cc58f; --bad: #ef6b75; --bad-soft: #3a1d21; --grid-strong: #323c4c; --peg: #8a94a6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+  --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435; --data: #7fb0f0;
+  --mc: #6f93c9; --mc-ink: #0e131b; --ch: #a8977f; --ch-ink: #0e131b;
+  --good: #5cc58f; --bad: #ef6b75; --bad-soft: #3a1d21; --grid-strong: #323c4c; --peg: #8a94a6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 4px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 78ch; }
+.lead b { color: var(--ink); font-weight: 600; }
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--data); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.ov { text-decoration: overline; }
+sub { font-size: .72em; }
+
+/* Onglets */
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.tabs button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--font-body); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.tabs button .num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  font: 600 12px var(--font-mono); background: var(--blue-soft); color: var(--blue); }
+.tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
+.tabs button[aria-selected="true"] .num { background: var(--accent); color: #fff; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Mise en page : le classeur à gauche, l'étape à droite */
+.main { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+@media (min-width: 1000px) { .wallpanel { position: sticky; top: 12px; } }
+@media (max-width: 999px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: grid; gap: 14px; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0; }
+.pill { font: 500 12.5px var(--font-mono); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.cap { font-size: 13px; color: var(--muted); margin: 0; }
+p { margin: 0; }
+
+/* Encadrés tcolorbox */
+.boite { background: var(--surface); border: 1px solid var(--blue); border-radius: 3px; overflow: hidden; }
+.boite-titre { background: var(--blue); color: #fff; font-weight: 700; font-size: 14.5px; padding: 6px 12px; }
+:root[data-theme="dark"] .boite-titre { color: #10141b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .boite-titre { color: #10141b; } }
+.boite.orange { border-color: var(--accent); }
+.boite.orange .boite-titre { background: var(--accent); color: #fff; }
+.boite-corps { padding: 10px 12px; font-size: 14px; display: grid; gap: 6px; }
+.boite-corps ul { margin: 0; padding-left: 18px; }
+.formule { font: 500 14.5px var(--font-mono); background: var(--blue-soft); border-radius: 6px; padding: 5px 10px; display: inline-block; }
+
+/* Boutons */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--peg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.ghost { color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); gap: 2px; }
+.seg button { font: 600 13.5px var(--font-body); color: var(--muted); background: transparent; border: 0; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: var(--surface); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.opts input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Le classeur de fiches */
+.wallbox { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; overflow: hidden; }
+.wall { position: relative; width: 100%; transition: height .5s ease; }
+.card { position: absolute; left: 0; top: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center;
+  font: 700 10px var(--font-mono); cursor: pointer; user-select: none;
+  transition: transform .75s cubic-bezier(.3,.8,.3,1) var(--d, 0s), opacity .3s, box-shadow .2s, width .4s, height .4s; }
+.card.H { background: var(--accent); color: #fff; }
+.card.M { background: var(--mc); color: var(--mc-ink); }
+.card.C { background: var(--ch); color: var(--ch-ink); }
+.card.tiny { font-size: 0 !important; }
+.card.soft { opacity: .42; }
+.card.out { opacity: .08; }
+.card.tgt { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); z-index: 1; }
+.card.pick { z-index: 3; animation: pick 1s ease-out; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--accent); }
+@keyframes pick { 0% { scale: 2.2; } 100% { scale: 1; } }
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.labels > div { position: absolute; animation: fadein .5s ease; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.labels.still > div { animation: none; }
+.lb { display: flex; flex-direction: column; justify-content: center; padding: 3px 8px; font-weight: 600; font-size: 13px; line-height: 1.2; }
+.lb.ch { align-items: center; text-align: center; }
+.lb small { font: 600 12px var(--font-mono); color: var(--accent-ink); margin-top: 2px; }
+.lb .big { font: 700 17px var(--font-mono); }
+.cell { border: 1px solid var(--grid-strong); background: var(--surface); }
+.cnt { text-align: right; font: 600 12px var(--font-mono); color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--k); }
+.hlnote { min-height: 1.6em; font-size: 14.5px; }
+.hlnote .formule { background: var(--accent-soft); }
+
+/* Fiche tirée */
+.fiche { border: 1px solid var(--line); border-left: 5px solid var(--k, var(--peg)); border-radius: 6px; padding: 10px 12px; background: var(--bg); display: grid; gap: 4px; min-height: 92px; }
+.fiche .num { font: 600 12px var(--font-mono); color: var(--muted); }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font: 600 12.5px var(--font-mono); padding: 1px 9px; border-radius: 999px; border: 1.5px solid; }
+.tag.yes { color: var(--good); border-color: var(--good); }
+.tag.no { color: var(--muted); border-color: var(--line); }
+
+/* Tableaux */
+.tscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+th { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+th.rowh { text-align: left; color: var(--ink); white-space: normal; min-width: 120px; }
+td { font: 500 14px var(--font-mono); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tr.tot th, tr.tot td { border-top: 2px solid var(--line); font-weight: 600; }
+td input { width: 62px; font: 600 15px var(--font-mono); text-align: center; padding: 5px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+td input.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+td input.ko { border-color: var(--bad); background: var(--bad-soft); }
+td input[readonly] { border-style: dashed; color: var(--muted); }
+tr.clk { cursor: pointer; }
+tr.clk:hover td, tr.clk:hover th { background: var(--blue-soft); }
+tr.clk.on td, tr.clk.on th { background: var(--accent-soft); }
+.msg { margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 14px; background: var(--blue-soft); }
+.msg.ok { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.msg.ko { background: var(--bad-soft); }
+details { font-size: 14px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--data); }
+details ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Fraction */
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font: 700 22px var(--font-mono); line-height: 1.15; margin: 0 4px; }
+.frac span:first-child { border-bottom: 2.5px solid currentColor; padding: 0 6px; color: var(--accent-ink); }
+.frac span:last-child { padding: 0 6px; }
+.bigcalc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 700 22px var(--font-mono); padding: 10px 0; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.compare > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; display: grid; gap: 4px; }
+.compare b { font: 700 16px var(--font-mono); }
+.ro { border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; }
+.ro span { display: block; font-size: 11.5px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.ro strong { font: 600 18px var(--font-mono); }
+
+/* Karnaugh et arbre */
+.karn td { padding: 0; }
+.kc { width: 100%; min-width: 70px; font: 600 15px var(--font-mono); padding: 9px 6px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.kc:hover { background: var(--blue-soft); }
+.kc.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.kc.den { background: var(--blue-soft); box-shadow: inset 0 0 0 2px var(--blue); }
+.karn th { font: 700 15px var(--font-mono); color: var(--ink); }
+.treebox { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px; overflow-x: auto; }
+svg.tree { display: block; width: 100%; min-width: 470px; height: auto; }
+.tree .br { cursor: pointer; }
+.tree .br path { stroke: var(--grid-strong); stroke-width: 2.2; fill: none; }
+.tree .br rect { fill: var(--surface); stroke: var(--line); }
+.tree .br:hover rect { stroke: var(--blue); }
+.tree .br.on path { stroke: var(--accent); stroke-width: 4; }
+.tree .br.on rect { fill: var(--accent-soft); stroke: var(--accent); }
+.tree text { font: 600 13px var(--font-mono); fill: var(--ink); }
+.tree text.ev { font: 700 15px var(--font-mono); }
+.tree text.v { font-size: 12.5px; }
+.tree .leaf { cursor: pointer; }
+.tree .leaf rect { fill: transparent; }
+.tree .leaf.on rect { fill: var(--accent-soft); stroke: var(--accent); }
+
+/* Quiz bilan */
+.qphrase { font-size: 16px; font-weight: 500; padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 0 8px 8px 0; }
+.qopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.qopts button { font: 600 15px var(--font-mono); padding: 9px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.qopts button:hover { border-color: var(--blue); }
+.qopts button.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.qopts button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.qopts button:disabled { cursor: default; }
+.qbar { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+
+footer { text-align: center; color: var(--muted); font-size: 12.5px; font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .card, .wall { transition: none; } .card.pick, .labels > div { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="index.html" class="back-link">← Simulations et modélisations</a>
+    <p class="eyebrow">Simulation · BTS · Probabilités conditionnelles</p>
+    <h1>Le bilan annuel des interventions : les 200 fiches de l'atelier</h1>
+    <p class="lead">Partie B du problème « Maintenance d'un parc d'engins ». Chaque carré est une <b>fiche d'intervention</b> :
+      sa couleur donne la panne, sa lettre la famille d'engin (<b>A</b> agricole, <b>T</b> travaux publics). On trie, on tire au sort,
+      et surtout on « éteint » les fiches pour comprendre ce que veut dire <b>« sachant que »</b>.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Étapes">
+    <button type="button" role="tab" data-tab="tableau" aria-selected="true"><span class="num">1</span>Tableau d'effectifs</button>
+    <button type="button" role="tab" data-tab="tirage" aria-selected="false"><span class="num">2</span>Tirer une fiche</button>
+    <button type="button" role="tab" data-tab="sachant" aria-selected="false"><span class="num">3</span>« Sachant que »</button>
+    <button type="button" role="tab" data-tab="karnaugh" aria-selected="false"><span class="num">4</span>Karnaugh et arbre</button>
+    <button type="button" role="tab" data-tab="bilan" aria-selected="false"><span class="num">5</span>Bilan : la notation</button>
+  </nav>
+
+  <div class="main">
+    <!-- ===== Le classeur (commun à toutes les étapes) ===== -->
+    <section class="panel wallpanel" aria-labelledby="wallTitle">
+      <div class="panel-head">
+        <h2 id="wallTitle">Les 200 fiches d'intervention de l'année</h2>
+        <span class="pill" id="wallPill">200 fiches</span>
+      </div>
+      <div class="wallbox"><div class="wall" id="wall" role="img" aria-label="Les 200 fiches d'intervention"><div class="labels" id="labels"></div></div></div>
+      <div class="legend">
+        <span style="--k:var(--accent)">panne hydraulique (H)</span>
+        <span style="--k:var(--mc)">moteur, transmission ou électricité</span>
+        <span style="--k:var(--ch)">train de chenilles</span>
+      </div>
+      <p class="hlnote" id="hlNote" aria-live="polite"></p>
+    </section>
+
+    <!-- ===== Étapes ===== -->
+    <div class="stack">
+
+      <!-- 1. Tableau d'effectifs -->
+      <div class="tabpanel stack" id="tab-tableau">
+        <div class="boite orange">
+          <div class="boite-titre">Données de l'atelier</div>
+          <div class="boite-corps">
+            <ul>
+              <li>65 % des interventions concernent une panne « moteur, transmission ou électricité ».</li>
+              <li>60 % des interventions concernent des engins agricoles ; parmi celles-ci, 20 % sont dues à une panne hydraulique.</li>
+              <li>5 % des interventions concernent le train de chenilles ; elles ne portent que sur des engins de TP.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Compléter le tableau d'effectifs</h2><span class="pill">question 1</span></div>
+          <div class="tscroll">
+            <table id="effTable">
+              <thead><tr><th></th><th>Engins agricoles</th><th>Engins de TP</th><th>Total</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn primary" id="effCheck">Vérifier</button>
+            <button type="button" class="btn" id="effSol">Solution</button>
+            <button type="button" class="btn ghost" id="effClear">Effacer</button>
+          </div>
+          <p class="msg" id="effMsg" hidden></p>
+          <details>
+            <summary>Coup de pouce</summary>
+            <ul>
+              <li>Commencer par les totaux : 60 % de 200 fiches concernent des engins agricoles.</li>
+              <li>« Parmi celles-ci, 20 % » : on prend 20 % des fiches <b>agricoles</b>, pas des 200.</li>
+              <li>Les chenilles : 5 % de 200, toutes dans la colonne TP.</li>
+              <li>Finir chaque ligne et chaque colonne par soustraction.</li>
+            </ul>
+          </details>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Faire parler les fiches</h2></div>
+          <div class="seg" role="group" aria-label="Disposition des fiches" id="sortSeg">
+            <button type="button" data-v="0" aria-pressed="true">Fiches en vrac</button>
+            <button type="button" data-v="1" aria-pressed="false">Trier les fiches</button>
+          </div>
+          <div class="opts"><label><input type="checkbox" id="effShow"> Afficher les effectifs sur les fiches triées</label></div>
+          <p class="cap">Une fois triées, les fiches <b>deviennent</b> le tableau d'effectifs : chaque case contient exactement les fiches qu'elle compte.</p>
+        </div>
+      </div>
+
+      <!-- 2. Tirer une fiche -->
+      <div class="tabpanel stack" id="tab-tirage" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>On tire une fiche au hasard</h2><span class="pill">question 2</span></div>
+          <div class="fiche" id="ficheBox"><span class="cap">Tirez une fiche : elle s'allume dans le classeur.</span></div>
+          <div class="actions" id="drawActions">
+            <button type="button" class="btn primary" data-n="1">Tirer une fiche</button>
+            <button type="button" class="btn" data-n="10">× 10</button>
+            <button type="button" class="btn" data-n="100">× 100</button>
+            <button type="button" class="btn" data-n="1000">× 1 000</button>
+            <button type="button" class="btn ghost" id="drawReset">Réinitialiser</button>
+          </div>
+          <div class="tscroll">
+            <table>
+              <thead><tr><th>événement</th><th>réalisé</th><th>fréquence</th><th class="pcol">probabilité</th></tr></thead>
+              <tbody id="evBody"></tbody>
+            </table>
+          </div>
+          <div class="opts"><label><input type="checkbox" id="evShowP"> Afficher les probabilités (en comptant les fiches)</label></div>
+          <p class="cap">Cliquez sur une ligne : les fiches de l'événement s'entourent dans le classeur. Comptez-les pour contrôler.</p>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">Contrôler P(T ∪ H)</div>
+          <div class="boite-corps">
+            <p>Formule du cours : <span class="formule">P(T ∪ H) = P(T) + P(H) − P(T ∩ H)</span></p>
+            <p id="unionCalc" class="cap">Cochez « Afficher les probabilités » pour voir le calcul.</p>
+            <p>Les fiches T ∩ H sont comptées <b>deux fois</b> dans P(T) + P(H) : c'est pour cela qu'on les retire une fois.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Sachant que -->
+      <div class="tabpanel stack" id="tab-sachant" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>« Sachant que » : on réduit l'univers</h2><span class="pill">question 3</span></div>
+          <div class="seg" role="group" aria-label="Condition" id="condSeg">
+            <button type="button" data-c="none" aria-pressed="true">Toutes les fiches</button>
+            <button type="button" data-c="H" aria-pressed="false">Sachant H</button>
+            <button type="button" data-c="T" aria-pressed="false">Sachant T</button>
+            <button type="button" data-c="nT" aria-pressed="false">Sachant <span class="ov">T</span></button>
+          </div>
+          <p id="condQ" class="qphrase">Choisissez une condition : les fiches qui ne la vérifient pas s'éteignent.</p>
+          <div id="condCalc"></div>
+          <p class="cap" id="condTxt"></p>
+          <div class="actions" id="condDraw">
+            <button type="button" class="btn" data-n="1">Tirer une fiche dans l'univers réduit</button>
+            <button type="button" class="btn" data-n="100">× 100</button>
+          </div>
+          <p class="cap" id="condFreq"></p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Même case, deux probabilités</h2><span class="pill">question 3 c</span></div>
+          <div class="compare">
+            <div><span>Sachant H</span><b>P<sub>H</sub>(T)</b><span class="frac"><span>36</span><span>60</span></span><span class="cap">parmi les 60 pannes hydrauliques</span></div>
+            <div><span>Sachant T</span><b>P<sub>T</sub>(H)</b><span class="frac"><span>36</span><span>80</span></span><span class="cap">parmi les 80 interventions TP</span></div>
+          </div>
+          <p>Le <b>numérateur</b> est le même : les 36 fiches T ∩ H. Ce qui change, c'est le <b>dénominateur</b>, c'est-à-dire l'univers :
+            l'événement écrit <b>en indice</b> est celui que l'on sait réalisé.</p>
+        </div>
+      </div>
+
+      <!-- 4. Karnaugh et arbre -->
+      <div class="tabpanel stack" id="tab-karnaugh" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Tableau de Karnaugh</h2><span class="pill">question 4</span></div>
+          <div class="tscroll">
+            <table class="karn">
+              <thead><tr><th></th><th>T</th><th><span class="ov">T</span></th><th>Total</th></tr></thead>
+              <tbody>
+                <tr><th>H</th><td><button class="kc" data-sel="TH"></button></td><td><button class="kc" data-sel="nTH"></button></td><td><button class="kc" data-sel="H"></button></td></tr>
+                <tr><th><span class="ov">H</span></th><td><button class="kc" data-sel="TnH"></button></td><td><button class="kc" data-sel="nTnH"></button></td><td><button class="kc" data-sel="nH"></button></td></tr>
+                <tr class="tot"><th>Total</th><td><button class="kc" data-sel="T"></button></td><td><button class="kc" data-sel="nT"></button></td><td><button class="kc" data-sel="all"></button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Arbre pondéré</h2><span class="pill">question 5</span></div>
+          <div class="treebox"><svg class="tree" id="tree" viewBox="0 0 520 260" role="img" aria-label="Arbre pondéré"></svg></div>
+          <div class="opts"><label><input type="checkbox" id="kHide"> Masquer les valeurs (à compléter par les élèves)</label></div>
+          <p class="cap">Cliquez sur une case, une branche ou un chemin : les fiches correspondantes s'allument, et l'autre outil s'éclaire au même endroit.
+            Une branche du second niveau est une probabilité <b>conditionnelle</b> : on part de son nœud, l'univers se réduit.</p>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">Question 6 : retrouver P(H)</div>
+          <div class="boite-corps">
+            <p>P(H) = P(T ∩ H) + P(<span class="ov">T</span> ∩ H) : on additionne les deux chemins qui finissent par H.</p>
+            <p><span class="formule" id="q6">P(H) = 0,18 + 0,12 = 0,30</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Bilan -->
+      <div class="tabpanel stack" id="tab-bilan" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Bilan : quelle notation ?</h2><span class="pill" id="qScore">0 / 0</span></div>
+          <div class="qbar"><span id="qProg">Phrase 1 sur 8</span><span>Cliquez sur la bonne écriture</span></div>
+          <p class="qphrase" id="qPhrase"></p>
+          <div class="qopts" id="qOpts"></div>
+          <p class="msg" id="qMsg" hidden></p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="qNext" hidden>Phrase suivante</button>
+            <button type="button" class="btn ghost" id="qRestart">Recommencer</button>
+          </div>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">À retenir</div>
+          <div class="boite-corps">
+            <p>« sachant que », « parmi les… », « lorsque », « si… alors » annoncent une probabilité <b>conditionnelle</b> P<sub>A</sub>(B).</p>
+            <p>« à la fois », « et » annoncent une <b>intersection</b> P(A ∩ B), calculée parmi <b>toutes</b> les fiches.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>Simulation — Lycée professionnel · Mathématiques BTS · Probabilités conditionnelles</footer>
+</div>
+
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const fr = (x, d = 2) => Number(x).toFixed(d).replace(".", ",");
+const frInt = x => Number(x).toLocaleString("fr-FR");
+const OV = s => `<span class="ov">${s}</span>`;
+
+/* ---------- Les 200 fiches ---------- */
+let seed = 20261203;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pickOf = a => a[Math.floor(rnd() * a.length)];
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const DET = {
+  H: ["fuite sur un vérin", "flexible éclaté", "pompe hydraulique", "distributeur bloqué", "joint de vérin"],
+  M: ["injection moteur", "embrayage", "boîte de vitesses", "faisceau électrique", "démarreur", "alternateur", "pont arrière"],
+  C: ["galets usés", "barbotin", "tension de chenille", "patins cassés"]
+};
+const PAN = { H: "panne hydraulique", M: "moteur, transmission ou électricité", C: "train de chenilles" };
+const fiches = [];
+[["A", "H", 24], ["A", "M", 96], ["T", "H", 36], ["T", "M", 34], ["T", "C", 10]].forEach(([fam, pan, n]) => {
+  for (let i = 0; i < n; i++) fiches.push({ fam, pan });
+});
+for (let i = fiches.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [fiches[i], fiches[j]] = [fiches[j], fiches[i]]; }
+fiches.forEach((f, i) => {
+  f.id = i + 1;
+  f.engin = f.fam === "A" ? (rnd() < 0.7 ? "Tracteur" : "Moissonneuse-batteuse")
+    : f.pan === "C" ? "Pelle hydraulique sur chenilles" : (rnd() < 0.55 ? "Pelle hydraulique" : "Chargeuse");
+  f.det = pickOf(DET[f.pan]);
+  f.mois = pickOf(MOIS);
+});
+const isT = f => f.fam === "T", isH = f => f.pan === "H";
+const not = p => f => !p(f), and = (a, b) => f => a(f) && b(f), or = (a, b) => f => a(f) || b(f);
+const count = p => p ? fiches.filter(p).length : 200;
+
+/* Événements et probabilités utilisés partout */
+const SEL = {
+  all:   { lab: "P(Ω)", t: () => true },
+  T:     { lab: "P(T)", t: isT },
+  nT:    { lab: `P(${OV("T")})`, t: not(isT) },
+  H:     { lab: "P(H)", t: isH },
+  nH:    { lab: `P(${OV("H")})`, t: not(isH) },
+  TH:    { lab: "P(T ∩ H)", t: and(isT, isH) },
+  TnH:   { lab: `P(T ∩ ${OV("H")})`, t: and(isT, not(isH)) },
+  nTH:   { lab: `P(${OV("T")} ∩ H)`, t: and(not(isT), isH) },
+  nTnH:  { lab: `P(${OV("T")} ∩ ${OV("H")})`, t: and(not(isT), not(isH)) },
+  TuH:   { lab: "P(T ∪ H)", t: or(isT, isH) },
+  "T>H":   { lab: "P<sub>T</sub>(H)", u: isT, t: isH },
+  "T>nH":  { lab: `P<sub>T</sub>(${OV("H")})`, u: isT, t: not(isH) },
+  "nT>H":  { lab: `P<sub>${OV("T")}</sub>(H)`, u: not(isT), t: isH },
+  "nT>nH": { lab: `P<sub>${OV("T")}</sub>(${OV("H")})`, u: not(isT), t: not(isH) },
+  "H>T":   { lab: "P<sub>H</sub>(T)", u: isH, t: isT },
+  "H>nT":  { lab: `P<sub>H</sub>(${OV("T")})`, u: isH, t: not(isT) }
+};
+function value(key) { const s = SEL[key]; const d = count(s.u), n = count(s.u ? and(s.u, s.t) : s.t); return { n, d, p: n / d }; }
+function calcHTML(key) {
+  const s = SEL[key], v = value(key);
+  return `<span class="formule">${s.lab} = ${v.n} / ${v.d} = ${fr(v.p, 2)}</span>`;
+}
+
+/* ---------- Le classeur : cartes et dispositions ---------- */
+const wall = $("wall"), labels = $("labels");
+fiches.forEach(f => {
+  const el = document.createElement("div");
+  el.className = "card " + f.pan; el.textContent = f.fam;
+  el.style.setProperty("--d", (rnd() * 0.25).toFixed(3) + "s");
+  el.title = `Fiche n° ${f.id} — ${f.engin}, ${PAN[f.pan]}`;
+  el.addEventListener("click", () => showFiche(f, true));
+  f.el = el; wall.appendChild(el);
+});
+
+const COLS3 = [{ lab: "Engins agricoles", sh: "Agricoles", t: not(isT) }, { lab: "Engins de TP", sh: "TP", t: isT }];
+const ROWS3 = [
+  { lab: "Panne hydraulique", sh: "Hydraul.", t: isH },
+  { lab: "Moteur, transmission ou électricité", sh: "Moteur…", t: f => f.pan === "M" },
+  { lab: "Train de chenilles", sh: "Chenilles", t: f => f.pan === "C" }
+];
+const COLSK = [{ lab: "T", sh: "T", t: isT }, { lab: OV("T"), sh: OV("T"), t: not(isT) }];
+const ROWSK = [{ lab: "H", sh: "H", t: isH }, { lab: OV("H"), sh: OV("H"), t: not(isH) }];
+
+function layoutMixed(W) {
+  const cols = W < 440 ? 14 : 20, s = Math.min(30, Math.floor(W / cols)), off = (W - cols * s) / 2, pos = {};
+  fiches.forEach((f, i) => { pos[f.id] = [off + (i % cols) * s, Math.floor(i / cols) * s]; });
+  return { pos, s, H: Math.ceil(200 / cols) * s, html: "" };
+}
+function layoutGrid(W, cols, rows, fmt, big) {
+  const narrow = W < 520, lw = big ? (narrow ? 40 : 56) : (narrow ? 74 : 128), hh = 42, pad = 7;
+  const cw = (W - lw) / cols.length, per = narrow ? 8 : (big ? 10 : 12);
+  const s = Math.max(9, Math.min(24, Math.floor((cw - 2 * pad) / per)));
+  const pos = {}; let html = "", y = hh;
+  cols.forEach((c, j) => {
+    const n = count(c.t);
+    html += `<div class="lb ch" style="left:${lw + j * cw}px;top:0;width:${cw}px;height:${hh}px">` +
+      `<span${big ? ' class="big"' : ""}>${narrow ? c.sh : c.lab}</span>${fmt ? `<small>${fmt(n)}</small>` : ""}</div>`;
+  });
+  rows.forEach(r => {
+    const groups = cols.map(c => fiches.filter(f => c.t(f) && r.t(f)));
+    const lines = Math.max(1, ...groups.map(g => Math.ceil(g.length / per)));
+    const rh = lines * s + 2 * pad + (fmt ? 16 : 0), n = count(r.t);
+    html += `<div class="lb" style="left:0;top:${y}px;width:${lw}px;height:${rh}px">` +
+      `<span${big ? ' class="big"' : ""}>${narrow ? r.sh : r.lab}</span>${fmt ? `<small>${fmt(n)}</small>` : ""}</div>`;
+    groups.forEach((g, j) => {
+      const x0 = lw + j * cw;
+      html += `<div class="cell" style="left:${x0}px;top:${y}px;width:${cw + 1}px;height:${rh + 1}px"></div>`;
+      g.forEach((f, i) => { pos[f.id] = [x0 + pad + (i % per) * s, y + pad + Math.floor(i / per) * s]; });
+      if (fmt) html += `<div class="cnt" style="left:${x0}px;top:${y + rh - 19}px;width:${cw - 7}px">${fmt(g.length)}</div>`;
+    });
+    y += rh;
+  });
+  return { pos, s, H: y + 1, html };
+}
+
+let curTab = "tableau";
+const st = { sorted: false, showEff: false, hl: {}, note: "" };
+function currentLayout(W) {
+  if (curTab === "tableau") return st.sorted ? layoutGrid(W, COLS3, ROWS3, st.showEff ? n => n : null) : layoutMixed(W);
+  if (curTab === "tirage") return layoutMixed(W);
+  if (curTab === "sachant") return layoutGrid(W, COLS3, ROWS3, n => n);
+  return layoutGrid(W, COLSK, ROWSK, n => `${n} · ${fr(n / 200, 2)}`, true);
+}
+let lastW = 0, lastKey = "";
+function render() {
+  const W = wall.clientWidth; if (!W) return; lastW = W;
+  const L = currentLayout(W);
+  const key = curTab + st.sorted + st.showEff;
+  labels.classList.toggle("still", key === lastKey); lastKey = key;
+  wall.style.height = L.H + "px";
+  labels.innerHTML = L.html;
+  const c = L.s - 3, fs = Math.round(L.s * 0.45) + "px";
+  fiches.forEach(f => {
+    const [x, y] = L.pos[f.id];
+    f.el.style.width = f.el.style.height = c + "px";
+    f.el.style.fontSize = fs;
+    f.el.classList.toggle("tiny", L.s < 14);
+    f.el.style.transform = `translate(${x}px, ${y}px)`;
+  });
+}
+function highlight(o = {}) {
+  st.hl = o;
+  fiches.forEach(f => {
+    const inU = !o.u || o.u(f), inT = !!o.t && inU && o.t(f);
+    f.el.classList.toggle("out", !inU);
+    f.el.classList.toggle("soft", inU && !!o.t && !inT);
+    f.el.classList.toggle("tgt", inT);
+    f.el.classList.toggle("pick", o.pick === f.id);
+  });
+  $("wallPill").textContent = o.u ? `univers réduit : ${count(o.u)} fiches` : "200 fiches";
+  $("hlNote").innerHTML = o.note || "";
+}
+function selHighlight(key, extra = "") {
+  const s = SEL[key];
+  highlight({ u: s.u, t: key === "all" ? null : s.t, note: calcHTML(key) + extra });
+}
+new ResizeObserver(() => { if (Math.abs(wall.clientWidth - lastW) > 1) render(); }).observe(wall);
+
+/* ---------- Onglets ---------- */
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const enter = {};
+function showTab(name) {
+  curTab = name;
+  tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
+  document.querySelectorAll(".tabpanel").forEach(p => { p.hidden = p.id !== "tab-" + name; });
+  if (history.replaceState) history.replaceState(null, "", "#" + name);
+  render();
+  enter[name]();
+}
+tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+/* ===== 1. Tableau d'effectifs ===== */
+const EFF = [["Panne hydraulique", 24, 36, 60], ["Moteur, transmission ou électricité", 96, 34, 130], ["Train de chenilles", 0, 10, 10], ["Total", 120, 80, 200]];
+const effBody = document.querySelector("#effTable tbody");
+effBody.innerHTML = EFF.map((r, i) =>
+  `<tr${i === 3 ? ' class="tot"' : ""}><th class="rowh">${r[0]}</th>` +
+  [1, 2, 3].map(j => `<td><input inputmode="numeric" data-a="${r[j]}" aria-label="${r[0]}, ${["", "engins agricoles", "engins de TP", "total"][j]}"${i === 3 && j === 3 ? ' value="200" readonly' : ""}></td>`).join("") +
+  "</tr>").join("");
+const effInputs = [...effBody.querySelectorAll("input:not([readonly])")];
+effInputs.forEach(inp => inp.addEventListener("input", () => inp.classList.remove("ok", "ko")));
+$("effCheck").addEventListener("click", () => {
+  let ok = 0, filled = 0;
+  effInputs.forEach(inp => {
+    if (inp.value.trim() === "") { inp.classList.remove("ok", "ko"); return; }
+    filled++; const good = +inp.value.replace(",", ".") === +inp.dataset.a;
+    inp.classList.toggle("ok", good); inp.classList.toggle("ko", !good); if (good) ok++;
+  });
+  const m = $("effMsg"); m.hidden = false;
+  if (ok === effInputs.length) { m.className = "msg ok"; m.textContent = "Bravo, le tableau est juste ! Triez maintenant les fiches pour le voir apparaître."; }
+  else { m.className = "msg" + (filled ? " ko" : ""); m.textContent = `${ok} case(s) juste(s) sur ${effInputs.length}.` + (filled < effInputs.length ? " Il reste des cases vides." : " Corrigez les cases en rouge."); }
+});
+$("effSol").addEventListener("click", () => { effInputs.forEach(inp => { inp.value = inp.dataset.a; inp.classList.add("ok"); inp.classList.remove("ko"); }); $("effMsg").hidden = true; });
+$("effClear").addEventListener("click", () => { effInputs.forEach(inp => { inp.value = ""; inp.classList.remove("ok", "ko"); }); $("effMsg").hidden = true; });
+document.querySelectorAll("#sortSeg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#sortSeg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  st.sorted = b.dataset.v === "1"; render();
+}));
+$("effShow").addEventListener("change", () => { st.showEff = $("effShow").checked; if (st.showEff && !st.sorted) document.querySelector('#sortSeg [data-v="1"]').click(); else render(); });
+enter.tableau = () => highlight({});
+
+/* ===== 2. Tirer une fiche ===== */
+const EV = ["T", "H", "TH", "TuH"];
+const EVLAB = { T: "T : engin de TP", H: "H : panne hydraulique", TH: "T ∩ H : TP et hydraulique", TuH: "T ∪ H : TP ou hydraulique" };
+const draw = { N: 0, c: { T: 0, H: 0, TH: 0, TuH: 0 }, last: null, sel: null };
+function showFiche(f, fromClick) {
+  const col = f.pan === "H" ? "var(--accent)" : f.pan === "M" ? "var(--mc)" : "var(--ch)";
+  const box = $("ficheBox"); box.style.setProperty("--k", col);
+  const tag = (ok, s) => `<span class="tag ${ok ? "yes" : "no"}">${s} ${ok ? "✓" : "✗"}</span>`;
+  box.innerHTML = `<span class="num">Fiche n° ${String(f.id).padStart(3, "0")} · ${f.mois}</span>` +
+    `<b>${f.engin}</b><span>${isT(f) ? "Engin de travaux publics" : "Engin agricole"} — ${PAN[f.pan]} (${f.det})</span>` +
+    `<div class="tags">${tag(isT(f), "T")}${tag(isH(f), "H")}${tag(isT(f) && isH(f), "T ∩ H")}${tag(isT(f) || isH(f), "T ∪ H")}</div>`;
+  if (fromClick && curTab !== "tirage") return;
+  highlight({ ...st.hl, pick: f.id });
+}
+function drawRender() {
+  const showP = $("evShowP").checked;
+  document.querySelectorAll(".pcol").forEach(e => e.hidden = !showP);
+  $("evBody").innerHTML = EV.map(k => {
+    const v = value(k);
+    return `<tr class="clk${draw.sel === k ? " on" : ""}" data-k="${k}"><th class="rowh">${EVLAB[k]}</th><td>${frInt(draw.c[k])}</td>` +
+      `<td>${draw.N ? fr(draw.c[k] / draw.N, 3) : "—"}</td>${showP ? `<td>${v.n}/200 = ${fr(v.p, 2)}</td>` : ""}</tr>`;
+  }).join("");
+  $("evBody").querySelectorAll("tr").forEach(tr => tr.addEventListener("click", () => {
+    draw.sel = draw.sel === tr.dataset.k ? null : tr.dataset.k;
+    if (draw.sel) selHighlight(draw.sel, ` <span class="cap">— comptez les fiches entourées.</span>`); else highlight({});
+    drawRender();
+  }));
+  $("unionCalc").innerHTML = showP
+    ? `<span class="formule">P(T ∪ H) = 0,40 + 0,30 − 0,18 = 0,52</span> et en comptant : 80 + 24 = 104 fiches, 104 / 200 = 0,52.`
+    : "Cochez « Afficher les probabilités » pour voir le calcul.";
+}
+document.querySelectorAll("#drawActions [data-n]").forEach(b => b.addEventListener("click", () => {
+  let f;
+  for (let i = 0; i < +b.dataset.n; i++) {
+    f = fiches[Math.floor(Math.random() * 200)]; draw.N++;
+    EV.forEach(k => { if (SEL[k].t(f)) draw.c[k]++; });
+  }
+  draw.last = f; showFiche(f); drawRender();
+}));
+$("drawReset").addEventListener("click", () => {
+  draw.N = 0; EV.forEach(k => draw.c[k] = 0); draw.last = null; draw.sel = null;
+  $("ficheBox").innerHTML = '<span class="cap">Tirez une fiche : elle s\'allume dans le classeur.</span>'; $("ficheBox").style.removeProperty("--k");
+  highlight({}); drawRender();
+});
+$("evShowP").addEventListener("change", drawRender);
+enter.tirage = () => { if (draw.sel) selHighlight(draw.sel); else highlight({ pick: draw.last ? draw.last.id : null }); drawRender(); };
+
+/* ===== 3. Sachant que ===== */
+const COND = {
+  none: null,
+  H: { key: "H>T", q: "La fiche tirée concerne une <b>panne hydraulique</b>. Quelle est la probabilité qu'elle concerne un engin de TP ?",
+       txt: "On ne garde que les 60 fiches de pannes hydrauliques : c'est le nouvel univers. Parmi elles, les 36 fiches entourées concernent un engin de TP." },
+  T: { key: "T>H", q: "La fiche tirée concerne un <b>engin de TP</b>. Quelle est la probabilité que la panne soit hydraulique ?",
+       txt: "On ne garde que les 80 fiches TP. Parmi elles, 36 sont des pannes hydrauliques. Avec la formule : P<sub>T</sub>(H) = P(T ∩ H) / P(T) = 0,18 / 0,40 = 0,45.",
+       formula: true },
+  nT: { key: "nT>H", q: "La fiche tirée concerne un <b>engin agricole</b>. Quelle est la probabilité que la panne soit hydraulique ?",
+        txt: "On ne garde que les 120 fiches agricoles : 24 sont des pannes hydrauliques. On retrouve la donnée de l'énoncé : « parmi celles-ci, 20 % »." }
+};
+const cond = { c: "none", n: 0, k: 0 };
+function condRender() {
+  const C = COND[cond.c];
+  document.querySelectorAll("#condSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === cond.c));
+  $("condDraw").hidden = !C;
+  if (!C) {
+    $("condQ").innerHTML = "Choisissez une condition : les fiches qui ne la vérifient pas s'éteignent.";
+    $("condCalc").innerHTML = ""; $("condTxt").innerHTML = ""; $("condFreq").textContent = "";
+    highlight({}); return;
+  }
+  const s = SEL[C.key], v = value(C.key);
+  $("condQ").innerHTML = C.q;
+  $("condCalc").innerHTML = `<div class="bigcalc"><span>${s.lab} =</span><span class="frac"><span>${v.n}</span><span>${v.d}</span></span><span>= ${fr(v.p, 2)}</span></div>`;
+  $("condTxt").innerHTML = C.txt;
+  $("condFreq").textContent = cond.n ? `Tirages dans l'univers réduit : ${frInt(cond.n)} — fiches entourées obtenues : ${frInt(cond.k)} — fréquence : ${fr(cond.k / cond.n, 3)}` : "";
+  highlight({ u: s.u, t: s.t, note: calcHTML(C.key) });
+}
+document.querySelectorAll("#condSeg button").forEach(b => b.addEventListener("click", () => { cond.c = b.dataset.c; cond.n = cond.k = 0; condRender(); }));
+document.querySelectorAll("#condDraw [data-n]").forEach(b => b.addEventListener("click", () => {
+  const s = SEL[COND[cond.c].key], pool = fiches.filter(s.u); let f;
+  for (let i = 0; i < +b.dataset.n; i++) { f = pool[Math.floor(Math.random() * pool.length)]; cond.n++; if (s.t(f)) cond.k++; }
+  condRender(); highlight({ ...st.hl, pick: f.id }); showFiche(f);
+}));
+enter.sachant = condRender;
+
+/* ===== 4. Karnaugh et arbre ===== */
+const LINK = { // ce qui s'allume dans l'autre outil
+  T: { on: ["T"] }, nT: { on: ["nT"] }, H: { on: ["H"] }, nH: { on: ["nH"] }, all: { on: ["all"] },
+  TH: { on: ["TH", "T", "T>H", "leaf-TH"] }, TnH: { on: ["TnH", "T", "T>nH", "leaf-TnH"] },
+  nTH: { on: ["nTH", "nT", "nT>H", "leaf-nTH"] }, nTnH: { on: ["nTnH", "nT", "nT>nH", "leaf-nTnH"] },
+  "T>H": { on: ["T>H", "TH"], den: ["T"] }, "T>nH": { on: ["T>nH", "TnH"], den: ["T"] },
+  "nT>H": { on: ["nT>H", "nTH"], den: ["nT"] }, "nT>nH": { on: ["nT>nH", "nTnH"], den: ["nT"] }
+};
+let kSel = null;
+function buildTree() {
+  const svg = $("tree"), hide = $("kHide").checked;
+  const val = k => hide ? "…" : fr(value(k).p, 2);
+  const N = (x, y) => ({ x, y });
+  const root = N(16, 130), nT = N(160, 68), nnT = N(160, 192);
+  const lv2 = { "T>H": N(305, 32), "T>nH": N(305, 104), "nT>H": N(305, 156), "nT>nH": N(305, 228) };
+  let h = "";
+  const branch = (key, a, b, ev, isOv) => {
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 2;
+    h += `<g class="br" data-sel="${key}"><path d="M${a.x} ${a.y} L${b.x - 14} ${b.y}"/>` +
+      `<rect x="${mx - 24}" y="${my - 11}" width="48" height="20" rx="5"/><text class="v" x="${mx}" y="${my + 4}" text-anchor="middle">${val(key)}</text></g>` +
+      `<text class="ev" x="${b.x - 4}" y="${b.y + 5}"${isOv ? ' text-decoration="overline"' : ""}>${ev}</text>`;
+  };
+  h += `<circle cx="${root.x}" cy="${root.y}" r="4" fill="var(--peg)"/>`;
+  branch("T", root, nT, "T", false); branch("nT", root, nnT, "T", true);
+  const from = { "T>H": nT, "T>nH": nT, "nT>H": nnT, "nT>nH": nnT };
+  for (const k in lv2) branch(k, { x: from[k].x + 14, y: from[k].y }, lv2[k], "H", k.endsWith("nH"));
+  const leaves = { "T>H": "TH", "T>nH": "TnH", "nT>H": "nTH", "nT>nH": "nTnH" };
+  for (const k in leaves) {
+    const L = lv2[k], key = leaves[k], v = value(key);
+    const t1 = k.startsWith("nT") ? '<tspan text-decoration="overline">T</tspan>' : "T";
+    const t2 = k.endsWith("nH") ? '<tspan text-decoration="overline">H</tspan>' : "H";
+    h += `<g class="leaf" data-sel="leaf-${key}"><rect x="${L.x + 16}" y="${L.y - 14}" width="190" height="26" rx="6"/>` +
+      `<text x="${L.x + 24}" y="${L.y + 4}">P(${t1} ∩ ${t2}) = ${hide ? "…" : fr(v.p, 2)}</text></g>`;
+  }
+  svg.innerHTML = h;
+  svg.querySelectorAll("[data-sel]").forEach(g => g.addEventListener("click", () => kChoose(g.dataset.sel.replace("leaf-", ""))));
+  document.querySelectorAll(".kc").forEach(b => { b.textContent = hide ? "…" : fr(value(b.dataset.sel).p, 2); });
+  $("q6").textContent = hide ? "P(H) = … + … = …" : "P(H) = 0,18 + 0,12 = 0,30";
+  kMark();
+}
+function kMark() {
+  const L = kSel ? LINK[kSel] : { on: [], den: [] };
+  document.querySelectorAll(".kc, .tree [data-sel]").forEach(e => {
+    e.classList.toggle("on", L.on.includes(e.dataset.sel));
+    e.classList.toggle("den", !!(L.den && L.den.includes(e.dataset.sel)));
+  });
+}
+function kChoose(key) {
+  kSel = kSel === key ? null : key; kMark();
+  if (!kSel) { highlight({}); return; }
+  const cond = SEL[key].u ? ` <span class="cap">— univers réduit aux fiches de la case bleue ; numérateur dans la case orange.</span>` : "";
+  selHighlight(key, cond);
+}
+document.querySelectorAll(".kc").forEach(b => b.addEventListener("click", () => kChoose(b.dataset.sel)));
+$("kHide").addEventListener("change", buildTree);
+enter.karnaugh = () => { buildTree(); if (kSel) selHighlight(kSel); else highlight({}); };
+
+/* ===== 5. Bilan ===== */
+const QUIZ = [
+  ["18 % des interventions concernent à la fois un engin de TP et une panne hydraulique.", "TH"],
+  ["45 % des interventions sur des engins de TP sont dues à une panne hydraulique.", "T>H"],
+  ["Parmi les pannes hydrauliques, 60 % concernent un engin de TP.", "H>T"],
+  ["30 % des interventions sont des pannes hydrauliques.", "H"],
+  ["Parmi les interventions sur engins agricoles, 20 % sont dues à une panne hydraulique.", "nT>H"],
+  ["12 % des interventions concernent un engin agricole avec une panne hydraulique.", "nTH"],
+  ["Lorsque la panne est hydraulique, il y a 40 % de chances que l'engin soit agricole.", "H>nT"],
+  ["Si l'engin est de TP, il y a 55 % de chances que la panne ne soit pas hydraulique.", "T>nH"]
+];
+const QOPTS = ["TH", "T>H", "H>T", "H", "nTH", "nT>H", "H>nT", "T>nH"];
+const qz = { i: 0, score: 0, done: 0, order: [] };
+function qStart() { qz.i = 0; qz.score = 0; qz.done = 0; qz.order = QUIZ.map((_, i) => i).sort(() => Math.random() - 0.5); qShow(); }
+function qShow() {
+  const [txt] = QUIZ[qz.order[qz.i]];
+  $("qProg").textContent = `Phrase ${qz.i + 1} sur ${QUIZ.length}`;
+  $("qScore").textContent = `${qz.score} / ${qz.done}`;
+  $("qPhrase").textContent = "« " + txt + " »";
+  $("qMsg").hidden = true; $("qNext").hidden = true;
+  const opts = [...QOPTS].sort(() => Math.random() - 0.5);
+  $("qOpts").innerHTML = opts.map(k => `<button type="button" data-k="${k}">${SEL[k].lab}</button>`).join("");
+  $("qOpts").querySelectorAll("button").forEach(b => b.addEventListener("click", () => qAnswer(b)));
+  highlight({});
+}
+function qAnswer(b) {
+  const good = QUIZ[qz.order[qz.i]][1], ok = b.dataset.k === good;
+  qz.done++; if (ok) qz.score++;
+  $("qOpts").querySelectorAll("button").forEach(x => { x.disabled = true; if (x.dataset.k === good) x.classList.add("good"); });
+  if (!ok) b.classList.add("wrong");
+  const s = SEL[good], m = $("qMsg"); m.hidden = false; m.className = "msg " + (ok ? "ok" : "ko");
+  m.innerHTML = (ok ? "Exact ! " : `Non : c'est ${s.lab}. `) +
+    (s.u ? "La phrase précise dans quel groupe on regarde (« parmi », « lorsque », « si », « sur les… ») : c'est une probabilité conditionnelle, l'univers est réduit."
+         : SEL[good].lab.includes("∩") ? "« à la fois », « avec » : c'est une intersection, calculée parmi les 200 fiches."
+         : "Aucune condition : on regarde parmi les 200 fiches.");
+  $("qScore").textContent = `${qz.score} / ${qz.done}`;
+  selHighlight(good);
+  if (qz.i < QUIZ.length - 1) $("qNext").hidden = false;
+  else { $("qProg").textContent = `Terminé : ${qz.score} bonne(s) réponse(s) sur ${QUIZ.length}`; }
+}
+$("qNext").addEventListener("click", () => { qz.i++; qShow(); });
+$("qRestart").addEventListener("click", qStart);
+enter.bilan = () => { if (!qz.order.length) qStart(); else highlight({}); };
+
+/* ---------- Démarrage ---------- */
+function fromHash() { const h = location.hash.slice(1); showTab(tabs.some(t => t.dataset.tab === h) ? h : "tableau"); }
+window.addEventListener("hashchange", fromHash);
+drawRender();
+fromHash();
+}
+</script>
+</body>
+</html>
