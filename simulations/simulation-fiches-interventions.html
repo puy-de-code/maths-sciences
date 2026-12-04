@@ -207,6 +207,9 @@ svg.tree { display: block; width: 100%; min-width: 470px; height: auto; }
 
 footer { text-align: center; color: var(--muted); font-size: 12.5px; font-style: italic; }
 @media (prefers-reduced-motion: reduce) { .card, .wall { transition: none; } .card.pick, .labels > div { animation: none; } }
+.doc-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 600 14px var(--font-body); color: var(--blue); text-decoration: none; border: 1.5px solid var(--blue); border-radius: 8px; padding: 6px 12px; }
+.doc-link:hover { background: var(--blue); color: var(--surface); }
+.doc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -218,6 +221,7 @@ footer { text-align: center; color: var(--muted); font-size: 12.5px; font-style:
     <p class="lead">Partie B du problème « Maintenance d'un parc d'engins ». Chaque carré est une <b>fiche d'intervention</b> :
       sa couleur donne la panne, sa lettre la famille d'engin (<b>A</b> agricole, <b>T</b> travaux publics). On trie, on tire au sort,
       et surtout on « éteint » les fiches pour comprendre ce que veut dire <b>« sachant que »</b>.</p>
+    <a class="doc-link" href="fiche-maintenance-engins.pdf" target="_blank" rel="noopener">📄 Problème complet (PDF)</a>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Étapes">

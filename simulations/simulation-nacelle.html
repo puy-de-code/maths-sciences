@@ -88,6 +88,9 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .opts label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; font-weight: 600; }
 .opts input { accent-color: var(--accent); width: 17px; height: 17px; }
 .opts .muted { color: var(--muted); font-weight: 400; }
+.doc-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 600 14px var(--font-body); color: var(--blue); text-decoration: none; border: 1.5px solid var(--blue); border-radius: 8px; padding: 6px 12px; }
+.doc-link:hover { background: var(--blue); color: var(--surface); }
+.doc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -97,6 +100,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
     <p class="eyebrow">Simulation · Première Bac Pro · Pression et force pressante</p>
     <h1>Le camion-nacelle de l'éclairage public</h1>
     <p class="lead">Faites vos calculs sur la fiche, puis vérifiez-les ici : la flèche se lève-t-elle ? Le patin tient-il sur le sol ?</p>
+    <a class="doc-link" href="fiche-nacelle.pdf" target="_blank" rel="noopener">📄 Fiche élève (PDF)</a>
   </header>
 
   <section class="panel" aria-label="Le camion-nacelle">
