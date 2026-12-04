@@ -49,6 +49,9 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; }
 .lead { margin: 6px 0 0; color: var(--muted); max-width: 75ch; }
 .formule { display: inline-block; margin-top: 10px; font: 600 17px var(--font-mono); padding: 6px 12px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--surface); }
+.doc-link { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0 12px; font: 600 14px var(--font-body); color: var(--blue); text-decoration: none; border: 1.5px solid var(--blue); border-radius: 8px; padding: 6px 12px; vertical-align: top; }
+.doc-link:hover { background: var(--blue); color: var(--surface); }
+.doc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
 
 .scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -119,6 +122,7 @@ table.vals td { cursor: pointer; }
     <h1>Le stock de l'entrepôt avant les fêtes</h1>
     <p class="lead">Faites glisser le temps pour voir le stock évoluer semaine après semaine, puis corrigez la fiche question par question. Le stock de palettes, <i>t</i> semaines après le 1<sup>er</sup> septembre, est donné par :</p>
     <span class="formule">S(t) = t³ − 24t² + 144t + 250 &nbsp;sur [0 ; 15]</span>
+    <a class="doc-link" href="fiche-stock-entrepot.pdf" target="_blank" rel="noopener">📄 Fiche élève (PDF)</a>
   </header>
 
   <section class="panel" aria-label="L'entrepôt et la courbe">

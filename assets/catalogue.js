@@ -47,6 +47,7 @@ window.CATALOGUE = {
     citation: "Tous les modèles sont faux, mais certains sont utiles · George Box",
     elements: [
       { type: "simulation", titre: "Le stock de l'entrepôt avant les fêtes", desc: "Fonction de degré 3 : dérivée, tableau de variation, capacité et stock de sécurité", niveau: "Terminale Bac Pro", icone: "📦", fichier: "simulation-stock-entrepot.html" },
+      { type: "document", titre: "Fiche élève : le stock de l'entrepôt avant les fêtes", desc: "Sujet (PDF) qui accompagne la simulation : dérivée, tableau de variation, capacité et stock de sécurité", niveau: "Terminale Bac Pro", icone: "📄", fichier: "fiche-stock-entrepot.pdf" },
       { type: "simulation", titre: "Probabilités conditionnelles : les 200 fiches d'intervention", desc: "Tableau d'effectifs, « sachant que », Karnaugh et arbre pondéré, bilan des notations", niveau: "BTS", icone: "🗂️", fichier: "simulation-fiches-interventions.html" },
       { type: "simulation", titre: "Loi binomiale : du pile ou face au contrôle qualité", desc: "Pièce, arbre pondéré, histogramme, planche de Galton, lots de batteries", niveau: "BTS", icone: "🪙", fichier: "simulation-loi-binomiale.html" },
       { type: "simulation", titre: "Le camion-nacelle de l'éclairage public", desc: "Vérin, stabilisateurs et plaques de répartition : vérifier ses calculs de pression", niveau: "1re Bac Pro", icone: "🚚", fichier: "simulation-nacelle.html" },
