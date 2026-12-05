@@ -10,6 +10,8 @@
        niveau: "1re Bac Pro", "BTS"…
        icone : un emoji
        fichier : le nom du fichier (sans le nom du dossier)
+       fiche : (facultatif) le PDF qui accompagne l'élément — un bouton « Fiche PDF »
+               s'affiche alors sur la même ligne
 
   Les sections (Cours, Quiz, Simulations, Documents) n'apparaissent que si elles contiennent au moins un élément.
 */
@@ -46,13 +48,10 @@ window.CATALOGUE = {
     resume: "Expériences virtuelles : mesures, tableaux et graphiques",
     citation: "Tous les modèles sont faux, mais certains sont utiles · George Box",
     elements: [
-      { type: "simulation", titre: "Le stock de l'entrepôt avant les fêtes", desc: "Fonction de degré 3 : dérivée, tableau de variation, capacité et stock de sécurité", niveau: "Terminale Bac Pro", icone: "📦", fichier: "simulation-stock-entrepot.html" },
-      { type: "document", titre: "Fiche élève : le stock de l'entrepôt avant les fêtes", desc: "Sujet (PDF) qui accompagne la simulation : dérivée, tableau de variation, capacité et stock de sécurité", niveau: "Terminale Bac Pro", icone: "📄", fichier: "fiche-stock-entrepot.pdf" },
-      { type: "document", titre: "Problème : maintenance d'un parc d'engins", desc: "Sujet complet (PDF) qui accompagne la simulation des 200 fiches d'intervention (partie B)", niveau: "BTS", icone: "📄", fichier: "fiche-maintenance-engins.pdf" },
-      { type: "document", titre: "Fiche élève : le camion-nacelle de l'éclairage public", desc: "Sujet (PDF) qui accompagne la simulation : vérin, stabilisateurs, plaques de répartition", niveau: "1re Bac Pro", icone: "📄", fichier: "fiche-nacelle.pdf" },
-      { type: "simulation", titre: "Probabilités conditionnelles : les 200 fiches d'intervention", desc: "Tableau d'effectifs, « sachant que », Karnaugh et arbre pondéré, bilan des notations", niveau: "BTS", icone: "🗂️", fichier: "simulation-fiches-interventions.html" },
+      { type: "simulation", titre: "Le stock de l'entrepôt avant les fêtes", desc: "Fonction de degré 3 : dérivée, tableau de variation, capacité et stock de sécurité", niveau: "Terminale Bac Pro", icone: "📦", fichier: "simulation-stock-entrepot.html", fiche: "fiche-stock-entrepot.pdf" },
+      { type: "simulation", titre: "Probabilités conditionnelles : les 200 fiches d'intervention", desc: "Tableau d'effectifs, « sachant que », Karnaugh et arbre pondéré, bilan des notations", niveau: "BTS", icone: "🗂️", fichier: "simulation-fiches-interventions.html", fiche: "fiche-maintenance-engins.pdf" },
       { type: "simulation", titre: "Loi binomiale : du pile ou face au contrôle qualité", desc: "Pièce, arbre pondéré, histogramme, planche de Galton, lots de batteries", niveau: "BTS", icone: "🪙", fichier: "simulation-loi-binomiale.html" },
-      { type: "simulation", titre: "Le camion-nacelle de l'éclairage public", desc: "Vérin, stabilisateurs et plaques de répartition : vérifier ses calculs de pression", niveau: "1re Bac Pro", icone: "🚚", fichier: "simulation-nacelle.html" },
+      { type: "simulation", titre: "Le camion-nacelle de l'éclairage public", desc: "Vérin, stabilisateurs et plaques de répartition : vérifier ses calculs de pression", niveau: "1re Bac Pro", icone: "🚚", fichier: "simulation-nacelle.html", fiche: "fiche-nacelle.pdf" },
       { type: "simulation", titre: "Pression et force pressante", desc: "Masses et mousse : découvrir p = F/S ; vérin hydraulique : F = p × S", niveau: "1re Bac Pro", icone: "🧽", fichier: "simulation-pression.html" },
       { type: "simulation", titre: "Loi de Boyle-Mariotte", desc: "Seringue ou vérin : relever p et V, tracer p en fonction de 1/V", niveau: "1re Bac Pro", icone: "💉", fichier: "simulation-boyle-mariotte.html" }
     ]

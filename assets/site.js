@@ -53,11 +53,18 @@
     const ordre = (e) => TYPES.findIndex((t) => t.cle === e.type);
     const libelle = (e) => { const t = TYPES.find((x) => x.cle === e.type); return t ? t.un.charAt(0).toUpperCase() + t.un.slice(1) : ""; };
     const els = r.elements.slice().sort((a, b) => ordre(a) - ordre(b));
-    const lignes = els.map((e) => `
-        <a class="item" href="${esc(e.fichier)}">
+    const contenu = (e) => `
           <div class="ico" aria-hidden="true">${e.icone || ""}</div>
           <div class="txt"><span class="type type-${esc(e.type)}">${libelle(e)}</span><h3>${esc(e.titre)}</h3><p>${esc(e.desc)}</p></div>
-          <div class="niv">${esc(e.niveau)}</div>
+          <div class="niv">${esc(e.niveau)}</div>`;
+    /* Si l'élément a une fiche PDF, elle s'affiche sur la même ligne (bouton à droite) */
+    const lignes = els.map((e) => e.fiche ? `
+        <div class="item avec-fiche">
+          <a class="item-lien" href="${esc(e.fichier)}">${contenu(e)}
+          </a>
+          <a class="fiche" href="${esc(e.fiche)}" target="_blank" rel="noopener" title="Fiche élève (PDF) : ${esc(e.titre)}"><span aria-hidden="true">📄</span> Fiche PDF</a>
+        </div>` : `
+        <a class="item" href="${esc(e.fichier)}">${contenu(e)}
         </a>`).join("");
     zone.innerHTML = els.length
       ? `<div class="liste">${lignes}</div>`
