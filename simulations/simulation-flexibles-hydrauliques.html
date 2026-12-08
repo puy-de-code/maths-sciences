@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probabilités conditionnelles — les flexibles hydrauliques du magasin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Le magasin de l'atelier : 200 flexibles hydrauliques, d'origine constructeur (C) ou adaptables (a).
+   Partie C du problème « Maintenance d'un parc d'engins » : Karnaugh en probabilités, arbre, inversion de la condition. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #1c2433; --muted: #5a6476; --line: #dde2ea;
+  --accent: #f37825; --accent-ink: #b9530f; --accent-soft: #fef2e8;
+  --blue: #284678; --blue-soft: #eef2f8; --data: #2f6fc0;
+  --mc: #284678; --mc-ink: #ffffff;      /* moteur, transmission, électricité */
+  --ch: #7a6a55; --ch-ink: #ffffff;      /* train de chenilles */
+  --good: #2c8a5a; --bad: #c8323f; --bad-soft: #fbe9ea;
+  --grid-strong: #cfd6e1; --peg: #7c8596;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+    --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435; --data: #7fb0f0;
+    --mc: #6f93c9; --mc-ink: #0e131b; --ch: #a8977f; --ch-ink: #0e131b;
+    --good: #5cc58f; --bad: #ef6b75; --bad-soft: #3a1d21; --grid-strong: #323c4c; --peg: #8a94a6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+  --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435; --data: #7fb0f0;
+  --mc: #6f93c9; --mc-ink: #0e131b; --ch: #a8977f; --ch-ink: #0e131b;
+  --good: #5cc58f; --bad: #ef6b75; --bad-soft: #3a1d21; --grid-strong: #323c4c; --peg: #8a94a6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 4px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 78ch; }
+.lead b { color: var(--ink); font-weight: 600; }
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--data); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.ov { text-decoration: overline; }
+sub { font-size: .72em; }
+
+/* Onglets */
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.tabs button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--font-body); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.tabs button .num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  font: 600 12px var(--font-mono); background: var(--blue-soft); color: var(--blue); }
+.tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
+.tabs button[aria-selected="true"] .num { background: var(--accent); color: #fff; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Mise en page : le classeur à gauche, l'étape à droite */
+.main { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+@media (min-width: 1000px) { .wallpanel { position: sticky; top: 12px; } }
+@media (max-width: 999px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: grid; gap: 14px; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0; }
+.pill { font: 500 12.5px var(--font-mono); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.cap { font-size: 13px; color: var(--muted); margin: 0; }
+p { margin: 0; }
+
+/* Encadrés tcolorbox */
+.boite { background: var(--surface); border: 1px solid var(--blue); border-radius: 3px; overflow: hidden; }
+.boite-titre { background: var(--blue); color: #fff; font-weight: 700; font-size: 14.5px; padding: 6px 12px; }
+:root[data-theme="dark"] .boite-titre { color: #10141b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .boite-titre { color: #10141b; } }
+.boite.orange { border-color: var(--accent); }
+.boite.orange .boite-titre { background: var(--accent); color: #fff; }
+.boite-corps { padding: 10px 12px; font-size: 14px; display: grid; gap: 6px; }
+.boite-corps ul { margin: 0; padding-left: 18px; }
+.formule { font: 500 14.5px var(--font-mono); background: var(--blue-soft); border-radius: 6px; padding: 5px 10px; display: inline-block; }
+
+/* Boutons */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--peg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.ghost { color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); gap: 2px; }
+.seg button { font: 600 13.5px var(--font-body); color: var(--muted); background: transparent; border: 0; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: var(--surface); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.opts input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Le classeur de fiches */
+.wallbox { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; overflow: hidden; }
+.wall { position: relative; width: 100%; transition: height .5s ease; }
+.card { position: absolute; left: 0; top: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center;
+  font: 700 10px var(--font-mono); cursor: pointer; user-select: none;
+  transition: transform .75s cubic-bezier(.3,.8,.3,1) var(--d, 0s), opacity .3s, box-shadow .2s, width .4s, height .4s; }
+.card.H { background: var(--accent); color: #fff; }
+.card.M { background: var(--mc); color: var(--mc-ink); }
+.card.C { background: var(--ch); color: var(--ch-ink); }
+.card.tiny { font-size: 0 !important; }
+.card.soft { opacity: .42; }
+.card.out { opacity: .08; }
+.card.tgt { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); z-index: 1; }
+.card.pick { z-index: 3; animation: pick 1s ease-out; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--accent); }
+@keyframes pick { 0% { scale: 2.2; } 100% { scale: 1; } }
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.labels > div { position: absolute; animation: fadein .5s ease; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.labels.still > div { animation: none; }
+.lb { display: flex; flex-direction: column; justify-content: center; padding: 3px 8px; font-weight: 600; font-size: 13px; line-height: 1.2; }
+.lb.ch { align-items: center; text-align: center; }
+.lb small { font: 600 12px var(--font-mono); color: var(--accent-ink); margin-top: 2px; }
+.lb .big { font: 700 17px var(--font-mono); }
+.cell { border: 1px solid var(--grid-strong); background: var(--surface); }
+.cnt { text-align: right; font: 600 12px var(--font-mono); color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--k); }
+.hlnote { min-height: 1.6em; font-size: 14.5px; }
+.hlnote .formule { background: var(--accent-soft); }
+
+/* Fiche tirée */
+.fiche { border: 1px solid var(--line); border-left: 5px solid var(--k, var(--peg)); border-radius: 6px; padding: 10px 12px; background: var(--bg); display: grid; gap: 4px; min-height: 92px; }
+.fiche .num { font: 600 12px var(--font-mono); color: var(--muted); }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font: 600 12.5px var(--font-mono); padding: 1px 9px; border-radius: 999px; border: 1.5px solid; }
+.tag.yes { color: var(--good); border-color: var(--good); }
+.tag.no { color: var(--muted); border-color: var(--line); }
+
+/* Tableaux */
+.tscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+th { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+th.rowh { text-align: left; color: var(--ink); white-space: normal; min-width: 120px; }
+td { font: 500 14px var(--font-mono); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tr.tot th, tr.tot td { border-top: 2px solid var(--line); font-weight: 600; }
+td input { width: 62px; font: 600 15px var(--font-mono); text-align: center; padding: 5px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+td input.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+td input.ko { border-color: var(--bad); background: var(--bad-soft); }
+td input[readonly] { border-style: dashed; color: var(--muted); }
+tr.clk { cursor: pointer; }
+tr.clk:hover td, tr.clk:hover th { background: var(--blue-soft); }
+tr.clk.on td, tr.clk.on th { background: var(--accent-soft); }
+.msg { margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 14px; background: var(--blue-soft); }
+.msg.ok { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.msg.ko { background: var(--bad-soft); }
+details { font-size: 14px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--data); }
+details ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Fraction */
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font: 700 22px var(--font-mono); line-height: 1.15; margin: 0 4px; }
+.frac span:first-child { border-bottom: 2.5px solid currentColor; padding: 0 6px; color: var(--accent-ink); }
+.frac span:last-child { padding: 0 6px; }
+.bigcalc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 700 22px var(--font-mono); padding: 10px 0; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.compare > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; display: grid; gap: 4px; }
+.compare b { font: 700 16px var(--font-mono); }
+.ro { border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; }
+.ro span { display: block; font-size: 11.5px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.ro strong { font: 600 18px var(--font-mono); }
+
+/* Karnaugh et arbre */
+.karn td { padding: 0; }
+.kc { width: 100%; min-width: 70px; font: 600 15px var(--font-mono); padding: 9px 6px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.kc:hover { background: var(--blue-soft); }
+.kc.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.kc.den { background: var(--blue-soft); box-shadow: inset 0 0 0 2px var(--blue); }
+.karn th { font: 700 15px var(--font-mono); color: var(--ink); }
+.treebox { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px; overflow-x: auto; }
+svg.tree { display: block; width: 100%; min-width: 470px; height: auto; }
+.tree .br { cursor: pointer; }
+.tree .br path { stroke: var(--grid-strong); stroke-width: 2.2; fill: none; }
+.tree .br rect { fill: var(--surface); stroke: var(--line); }
+.tree .br:hover rect { stroke: var(--blue); }
+.tree .br.on path { stroke: var(--accent); stroke-width: 4; }
+.tree .br.on rect { fill: var(--accent-soft); stroke: var(--accent); }
+.tree text { font: 600 13px var(--font-mono); fill: var(--ink); }
+.tree text.ev { font: 700 15px var(--font-mono); }
+.tree text.v { font-size: 12.5px; }
+.tree .leaf { cursor: pointer; }
+.tree .leaf rect { fill: transparent; }
+.tree .leaf.on rect { fill: var(--accent-soft); stroke: var(--accent); }
+
+/* Quiz bilan */
+.qphrase { font-size: 16px; font-weight: 500; padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 0 8px 8px 0; }
+.qopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.qopts button { font: 600 15px var(--font-mono); padding: 9px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.qopts button:hover { border-color: var(--blue); }
+.qopts button.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.qopts button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.qopts button:disabled { cursor: default; }
+.qbar { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+
+footer { text-align: center; color: var(--muted); font-size: 12.5px; font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .card, .wall { transition: none; } .card.pick, .labels > div { animation: none; } }
+.doc-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 600 14px var(--font-body); color: var(--blue); text-decoration: none; border: 1.5px solid var(--blue); border-radius: 8px; padding: 6px 12px; }
+.doc-link:hover { background: var(--blue); color: var(--surface); }
+.doc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Propre à cette simulation */
+.card.S { background: var(--mc); color: var(--mc-ink); }
+.card.D { background: var(--bad); color: #fff; }
+.legend .nok::before, .legend .ov::before { display: none; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font: 600 15px var(--font-mono); }
+.ask input { width: 90px; font: 600 15px var(--font-mono); text-align: center; padding: 6px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ask input.ok, .kin input.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+.ask input.ko, .kin input.ko { border-color: var(--bad); background: var(--bad-soft); }
+.kin td input { width: 76px; }
+.fb { font: 500 14px var(--font-body); color: var(--muted); }
+.fb.good { color: var(--good); font-weight: 600; }
+.fb.bad { color: var(--bad); font-weight: 600; }
+.lec { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.lec:last-child { border-bottom: 0; padding-bottom: 0; }
+.lec .qphrase.clk { cursor: pointer; font-size: 15px; }
+.lec.on .qphrase { background: var(--accent-soft); }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 14px; }
+.steps:empty { display: none; }
+.bar { height: 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--bad); }
+.bigcalc .frac span:first-child { font-size: 18px; }
+.qopts button:disabled { opacity: 1; }
+</style>
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/android-chrome-192x192.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="index.html" class="back-link">← Simulations et modélisations</a>
+    <p class="eyebrow">Simulation · BTS · Probabilités conditionnelles</p>
+    <h1>Les flexibles hydrauliques du magasin</h1>
+    <p class="lead">Partie C du problème « Maintenance d'un parc d'engins ». Le magasin est représenté par <b>200 flexibles</b> :
+      la lettre donne l'origine (<b>C</b> constructeur, <b>a</b> adaptable), la couleur l'état (<b>rouge</b> : défectueux).
+      Chaque étape suit une question de l'énoncé : on répond, on vérifie, puis on ouvre la correction.</p>
+    <a class="doc-link" href="fiche-maintenance-engins.pdf" target="_blank" rel="noopener">📄 Problème complet (PDF)</a>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Étapes">
+    <button type="button" role="tab" data-tab="donnees" aria-selected="true"><span class="num">1</span>Traduire les données</button>
+    <button type="button" role="tab" data-tab="karnaugh" aria-selected="false"><span class="num">2</span>Tableau de Karnaugh</button>
+    <button type="button" role="tab" data-tab="lecture" aria-selected="false"><span class="num">3</span>Lire le tableau</button>
+    <button type="button" role="tab" data-tab="arbre" aria-selected="false"><span class="num">4</span>Du tableau à l'arbre</button>
+    <button type="button" role="tab" data-tab="inverser" aria-selected="false"><span class="num">5</span>Inverser la condition</button>
+  </nav>
+
+  <div class="main">
+    <!-- ===== Le magasin (commun à toutes les étapes) ===== -->
+    <section class="panel wallpanel" aria-labelledby="wallTitle">
+      <div class="panel-head">
+        <h2 id="wallTitle">Le magasin : 200 flexibles</h2>
+        <span class="pill" id="wallPill">200 flexibles</span>
+      </div>
+      <div class="wallbox"><div class="wall" id="wall" role="img" aria-label="Les 200 flexibles du magasin"><div class="labels" id="labels"></div></div></div>
+      <div class="legend">
+        <span style="--k:var(--mc)">non défectueux (<span class="ov">D</span>)</span>
+        <span style="--k:var(--bad)">défectueux (D)</span>
+        <span class="nok">C : constructeur · a : adaptable (<span class="ov">C</span>)</span>
+      </div>
+      <div class="seg" role="group" aria-label="Disposition des flexibles" id="sortSeg">
+        <button type="button" data-v="0" aria-pressed="true">Flexibles en vrac</button>
+        <button type="button" data-v="1" aria-pressed="false">Ranger en tableau de Karnaugh</button>
+      </div>
+      <p class="hlnote" id="hlNote" aria-live="polite"></p>
+    </section>
+
+    <!-- ===== Étapes ===== -->
+    <div class="stack">
+
+      <!-- 1. Traduire les données -->
+      <div class="tabpanel stack" id="tab-donnees">
+        <div class="boite orange">
+          <div class="boite-titre">Données du magasin</div>
+          <div class="boite-corps">
+            <p>Un flexible est <b>défectueux</b> s'il fuit ou éclate avant 500 heures de fonctionnement. On prélève un flexible au hasard.
+              C : « le flexible est d'origine constructeur » ; D : « le flexible est défectueux ».</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Traduire chaque donnée par une probabilité</h2><span class="pill">question 1 a</span></div>
+          <div id="trList" class="stack"></div>
+          <p class="msg" id="trMsg" hidden></p>
+          <div class="actions">
+            <button type="button" class="btn ghost" id="trClear">Recommencer</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>L'erreur de l'élève</h2><span class="pill">question 1 b</span></div>
+          <p class="qphrase">Un élève traduit « 3 % des flexibles du magasin sont à la fois adaptables et défectueux » par P<sub><span class="ov">C</span></sub>(D) = 0,03.</p>
+          <div class="seg" role="group" aria-label="Lecture" id="errSeg">
+            <button type="button" data-e="ok" aria-pressed="false">Lecture correcte</button>
+            <button type="button" data-e="el" aria-pressed="false">Lecture de l'élève</button>
+          </div>
+          <div id="errCalc"></div>
+          <p class="cap" id="errTxt">Comparez les deux lectures : regardez quels flexibles restent allumés dans le magasin.</p>
+          <details>
+            <summary>Correction</summary>
+            <p>La donnée dit « 3 % <b>des flexibles du magasin</b> » : le pourcentage porte sur <b>tous</b> les flexibles, c'est donc l'intersection
+              <span class="formule">P(<span class="ov">C</span> ∩ D) = 0,03</span>.</p>
+            <p>La notation P<sub><span class="ov">C</span></sub>(D) voudrait dire « 3 % <b>des flexibles adaptables</b> sont défectueux » : ce n'est pas la même phrase
+              (on trouvera d'ailleurs P<sub><span class="ov">C</span></sub>(D) = 0,05).</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- 2. Tableau de Karnaugh -->
+      <div class="tabpanel stack" id="tab-karnaugh" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Compléter le tableau de Karnaugh</h2><span class="pill">question 2</span></div>
+          <p class="cap">Les cases contiennent des <b>probabilités</b> (écriture décimale, par exemple 0,25). Placer d'abord les trois données, puis compléter.</p>
+          <div class="tscroll">
+            <table id="kTable" class="kin">
+              <thead><tr><th></th><th>C</th><th><span class="ov">C</span></th><th>Total</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn primary" id="kCheck">Vérifier</button>
+            <button type="button" class="btn" id="kStep">Correction pas à pas</button>
+            <button type="button" class="btn" id="kSol">Solution</button>
+            <button type="button" class="btn ghost" id="kClear">Effacer</button>
+          </div>
+          <p class="msg" id="kMsg" hidden></p>
+          <ol class="steps" id="kSteps"></ol>
+          <details>
+            <summary>Coup de pouce</summary>
+            <ul>
+              <li>Les trois données vont dans trois cases différentes : un total de colonne, une case intérieure, un total de ligne.</li>
+              <li>Le total général vaut 1 : P(<span class="ov">C</span>) = 1 − P(C) et P(D) = 1 − P(<span class="ov">D</span>).</li>
+              <li>Chaque ligne et chaque colonne se termine par une soustraction.</li>
+            </ul>
+          </details>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">Pourquoi des probabilités dans les cases ?</div>
+          <div class="boite-corps">
+            <p>Rangez les flexibles en tableau de Karnaugh (bouton sous le magasin) : chaque case regroupe les flexibles de l'intersection.
+              Sa probabilité est la proportion de ces flexibles parmi les 200, par exemple <span class="formule">P(C ∩ D) = 2 / 200 = 0,01</span>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Lire le tableau -->
+      <div class="tabpanel stack" id="tab-lecture" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Probabilité des événements</h2><span class="pill">question 3</span></div>
+          <p class="cap">Cliquez sur un événement pour l'entourer dans le magasin, saisissez sa probabilité puis vérifiez.</p>
+          <div id="lecList" class="stack"></div>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">À retenir</div>
+          <div class="boite-corps">
+            <p><span class="formule">P(A ∪ B) = P(A) + P(B) − P(A ∩ B)</span> : les flexibles de A ∩ B sont comptés deux fois dans P(A) + P(B).</p>
+            <p>Le contraire de « A <b>ou</b> B » est « <span class="ov">A</span> <b>et</b> <span class="ov">B</span> ».</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Du tableau à l'arbre -->
+      <div class="tabpanel stack" id="tab-arbre" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Calculer les probabilités conditionnelles</h2><span class="pill">question 4 a</span></div>
+          <div id="condList" class="stack"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Arbre pondéré</h2><span class="pill">question 4 b</span></div>
+          <div class="treebox"><svg class="tree" id="tree" viewBox="0 0 580 260" role="img" aria-label="Arbre pondéré"></svg></div>
+          <div class="opts"><label><input type="checkbox" id="tHide" checked> Masquer les valeurs (arbre à compléter)</label></div>
+          <p class="cap">Cliquez sur une branche ou un chemin : les flexibles correspondants s'allument. Une branche du second niveau est une probabilité
+            <b>conditionnelle</b> : l'univers se réduit aux flexibles du nœud de départ.</p>
+          <p class="msg" id="pathMsg" hidden></p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Que dire au chef d'atelier ?</h2><span class="pill">question 4 c</span></div>
+          <div class="compare">
+            <div><span>Constructeur</span><b>P<sub>C</sub>(D)</b><div class="bar"><i style="width:25%"></i></div><span class="cap">2 défectueux sur 80</span></div>
+            <div><span>Adaptables</span><b>P<sub><span class="ov">C</span></sub>(D)</b><div class="bar"><i style="width:50%"></i></div><span class="cap">6 défectueux sur 120</span></div>
+          </div>
+          <p class="cap">Barres à l'échelle : une barre pleine correspondrait à 10 % de flexibles défectueux.</p>
+          <details>
+            <summary>Correction</summary>
+            <p><span class="formule">P<sub><span class="ov">C</span></sub>(D) = 0,05</span> est le double de <span class="formule">P<sub>C</sub>(D) = 0,025</span>.</p>
+            <p class="msg ok">Un flexible adaptable a deux fois plus de risques d'être défectueux qu'un flexible d'origine constructeur (5 % contre 2,5 %).</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- 5. Inverser la condition -->
+      <div class="tabpanel stack" id="tab-inverser" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Un flexible vient d'éclater sur un chantier</h2><span class="pill">question 5 a</span></div>
+          <p class="qphrase">Il a éclaté après 200 heures : il est donc <b>défectueux</b>. Quelle est la probabilité que ce soit un adaptable ?</p>
+          <div class="actions" id="burstActions">
+            <button type="button" class="btn primary" data-n="1">Faire éclater un flexible</button>
+            <button type="button" class="btn" data-n="100">× 100</button>
+            <button type="button" class="btn" data-n="1000">× 1 000</button>
+            <button type="button" class="btn ghost" id="burstReset">Réinitialiser</button>
+          </div>
+          <p class="cap" id="burstTxt">Seuls les flexibles défectueux peuvent éclater : l'univers se réduit aux 8 flexibles rouges.</p>
+          <div class="ask">
+            <label for="inv1">P<sub>D</sub>(<span class="ov">C</span>) =</label>
+            <input id="inv1" inputmode="decimal" data-a="0.75" autocomplete="off">
+            <button type="button" class="btn" data-check="inv1">Vérifier</button>
+            <span class="fb" id="inv1fb"></span>
+          </div>
+          <details>
+            <summary>Correction</summary>
+            <p>On sait que le flexible est défectueux : D passe <b>en indice</b>.</p>
+            <div class="bigcalc"><span>P<sub>D</sub>(<span class="ov">C</span>) =</span><span class="frac"><span>P(<span class="ov">C</span> ∩ D)</span><span>P(D)</span></span><span>=</span><span class="frac"><span>0,03</span><span>0,04</span></span><span>= 0,75</span></div>
+          </details>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>L'apprenti confond deux probabilités</h2><span class="pill">question 5 b</span></div>
+          <p class="qphrase">« Un flexible adaptable a donc 75 % de risques d'être défectueux. »</p>
+          <div class="seg" role="group" aria-label="Condition" id="invSeg">
+            <button type="button" data-c="D>nC" aria-pressed="false">Sachant D</button>
+            <button type="button" data-c="nC>D" aria-pressed="false">Sachant <span class="ov">C</span></button>
+          </div>
+          <div class="compare">
+            <div><span>parmi les 8 défectueux</span><b>P<sub>D</sub>(<span class="ov">C</span>)</b><span class="frac"><span>6</span><span>8</span></span><span class="cap">= 0,75</span></div>
+            <div><span>parmi les 120 adaptables</span><b>P<sub><span class="ov">C</span></sub>(D)</b><span class="frac"><span>6</span><span>120</span></span><span class="cap">= 0,05</span></div>
+          </div>
+          <p>Le <b>numérateur</b> est le même : les 6 flexibles adaptables et défectueux. Ce qui change, c'est l'<b>univers</b> : l'événement écrit en indice est celui que l'on sait réalisé.</p>
+          <details>
+            <summary>Correction</summary>
+            <ul>
+              <li><span class="formule">P<sub>D</sub>(<span class="ov">C</span>) = 0,75</span> : « <b>parmi les flexibles défectueux</b>, 75 % sont des adaptables » ;</li>
+              <li><span class="formule">P<sub><span class="ov">C</span></sub>(D) = 0,05</span> : « <b>parmi les flexibles adaptables</b>, 5 % sont défectueux ».</li>
+            </ul>
+            <p>Un flexible adaptable a donc 5 % de risques d'être défectueux, et non 75 %. Les adaptables dominent parmi les défectueux parce qu'ils sont
+              à la fois plus nombreux (60 % du stock) et plus fragiles.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>Simulation — Lycée professionnel · Mathématiques BTS · Probabilités conditionnelles</footer>
+</div>
+
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const fr = (x, d = 2) => Number(x).toFixed(d).replace(".", ",");
+/* probabilité : au moins 2 décimales, au plus 3 */
+const fp = x => { let s = (Math.round(x * 1000) / 1000).toFixed(3); if (s.endsWith("0")) s = s.slice(0, -1); return s.replace(".", ","); };
+const frInt = x => Number(x).toLocaleString("fr-FR");
+const OV = s => `<span class="ov">${s}</span>`;
+const parse = s => { s = String(s).trim().replace(/\s/g, "").replace(",", "."); if (!s) return NaN; let pc = s.endsWith("%"); if (pc) s = s.slice(0, -1); const v = Number(s); return pc ? v / 100 : v; };
+const same = (a, b) => Math.abs(a - b) < 1e-9;
+
+/* ---------- Les 200 flexibles ---------- */
+let seed = 20261208;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const flex = [];
+[[true, true, 2], [true, false, 78], [false, true, 6], [false, false, 114]].forEach(([c, d, n]) => { for (let i = 0; i < n; i++) flex.push({ c, d }); });
+for (let i = flex.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [flex[i], flex[j]] = [flex[j], flex[i]]; }
+flex.forEach((f, i) => { f.id = i + 1; });
+const isC = f => f.c, isD = f => f.d;
+const not = p => f => !p(f), and = (a, b) => f => a(f) && b(f), or = (a, b) => f => a(f) || b(f);
+const count = p => p ? flex.filter(p).length : 200;
+
+const SEL = {
+  all:   { lab: "P(Ω)", t: () => true },
+  C:     { lab: "P(C)", t: isC },
+  nC:    { lab: `P(${OV("C")})`, t: not(isC) },
+  D:     { lab: "P(D)", t: isD },
+  nD:    { lab: `P(${OV("D")})`, t: not(isD) },
+  CD:    { lab: "P(C ∩ D)", t: and(isC, isD) },
+  CnD:   { lab: `P(C ∩ ${OV("D")})`, t: and(isC, not(isD)) },
+  nCD:   { lab: `P(${OV("C")} ∩ D)`, t: and(not(isC), isD) },
+  nCnD:  { lab: `P(${OV("C")} ∩ ${OV("D")})`, t: and(not(isC), not(isD)) },
+  CuD:   { lab: "P(C ∪ D)", t: or(isC, isD) },
+  nCunD: { lab: `P(${OV("C")} ∪ ${OV("D")})`, t: or(not(isC), not(isD)) },
+  "C>D":   { lab: "P<sub>C</sub>(D)", u: isC, t: isD },
+  "C>nD":  { lab: `P<sub>C</sub>(${OV("D")})`, u: isC, t: not(isD) },
+  "nC>D":  { lab: `P<sub>${OV("C")}</sub>(D)`, u: not(isC), t: isD },
+  "nC>nD": { lab: `P<sub>${OV("C")}</sub>(${OV("D")})`, u: not(isC), t: not(isD) },
+  "D>nC":  { lab: `P<sub>D</sub>(${OV("C")})`, u: isD, t: not(isC) },
+  "D>C":   { lab: "P<sub>D</sub>(C)", u: isD, t: isC }
+};
+function value(key) { const s = SEL[key]; const d = count(s.u), n = count(s.u ? and(s.u, s.t) : s.t); return { n, d, p: n / d }; }
+const calcHTML = key => { const s = SEL[key], v = value(key); return `<span class="formule">${s.lab} = ${v.n} / ${v.d} = ${fp(v.p)}</span>`; };
+
+/* ---------- Le magasin : disposition ---------- */
+const wall = $("wall"), labels = $("labels");
+flex.forEach(f => {
+  const el = document.createElement("div");
+  el.className = "card " + (f.d ? "D" : "S"); el.textContent = f.c ? "C" : "a";
+  el.style.setProperty("--d", (rnd() * 0.25).toFixed(3) + "s");
+  el.title = `Flexible n° ${f.id} — ${f.c ? "origine constructeur" : "adaptable"}, ${f.d ? "défectueux" : "non défectueux"}`;
+  f.el = el; wall.appendChild(el);
+});
+const COLSK = [{ lab: "C", t: isC }, { lab: OV("C"), t: not(isC) }];
+const ROWSK = [{ lab: "D", t: isD }, { lab: OV("D"), t: not(isD) }];
+
+function layoutMixed(W) {
+  const cols = W < 440 ? 14 : 20, s = Math.min(30, Math.floor(W / cols)), off = (W - cols * s) / 2, pos = {};
+  flex.forEach((f, i) => { pos[f.id] = [off + (i % cols) * s, Math.floor(i / cols) * s]; });
+  return { pos, s, H: Math.ceil(200 / cols) * s, html: "" };
+}
+function layoutGrid(W, cols, rows, fmt) {
+  const narrow = W < 520, lw = narrow ? 44 : 60, hh = 42, pad = 7;
+  const cw = (W - lw) / cols.length, per = narrow ? 8 : 12;
+  const s = Math.max(9, Math.min(24, Math.floor((cw - 2 * pad) / per)));
+  const pos = {}; let html = "", y = hh;
+  cols.forEach((c, j) => {
+    html += `<div class="lb ch" style="left:${lw + j * cw}px;top:0;width:${cw}px;height:${hh}px"><span class="big">${c.lab}</span><small>${fmt(count(c.t))}</small></div>`;
+  });
+  rows.forEach(r => {
+    const groups = cols.map(c => flex.filter(f => c.t(f) && r.t(f)));
+    const lines = Math.max(1, ...groups.map(g => Math.ceil(g.length / per)));
+    const rh = lines * s + 2 * pad + 16;
+    html += `<div class="lb" style="left:0;top:${y}px;width:${lw}px;height:${rh}px"><span class="big">${r.lab}</span><small>${fmt(count(r.t)).replace(" · ", "<br>")}</small></div>`;
+    groups.forEach((g, j) => {
+      const x0 = lw + j * cw;
+      html += `<div class="cell" style="left:${x0}px;top:${y}px;width:${cw + 1}px;height:${rh + 1}px"></div>`;
+      g.forEach((f, i) => { pos[f.id] = [x0 + pad + (i % per) * s, y + pad + Math.floor(i / per) * s]; });
+      html += `<div class="cnt" style="left:${x0}px;top:${y + rh - 19}px;width:${cw - 7}px">${fmt(g.length)}</div>`;
+    });
+    y += rh;
+  });
+  return { pos, s, H: y + 1, html };
+}
+const st = { sorted: false, hl: {} };
+let lastW = 0, lastKey = "";
+function render() {
+  const W = wall.clientWidth; if (!W) return; lastW = W;
+  const L = st.sorted ? layoutGrid(W, COLSK, ROWSK, n => `${n} · ${fp(n / 200)}`) : layoutMixed(W);
+  const key = String(st.sorted);
+  labels.classList.toggle("still", key === lastKey); lastKey = key;
+  wall.style.height = L.H + "px";
+  labels.innerHTML = L.html;
+  const c = L.s - 3, fs = Math.round(L.s * 0.5) + "px";
+  flex.forEach(f => {
+    const [x, y] = L.pos[f.id];
+    f.el.style.width = f.el.style.height = c + "px";
+    f.el.style.fontSize = fs;
+    f.el.classList.toggle("tiny", L.s < 14);
+    f.el.style.transform = `translate(${x}px, ${y}px)`;
+  });
+}
+function setSorted(v) {
+  st.sorted = v;
+  document.querySelectorAll("#sortSeg button").forEach(x => x.setAttribute("aria-pressed", (x.dataset.v === "1") === v));
+  render();
+}
+document.querySelectorAll("#sortSeg button").forEach(b => b.addEventListener("click", () => setSorted(b.dataset.v === "1")));
+function highlight(o = {}) {
+  st.hl = o;
+  flex.forEach(f => {
+    const inU = !o.u || o.u(f), inT = !!o.t && inU && o.t(f);
+    f.el.classList.toggle("out", !inU);
+    f.el.classList.toggle("soft", inU && !!o.t && !inT);
+    f.el.classList.toggle("tgt", inT);
+    f.el.classList.toggle("pick", o.pick === f.id);
+  });
+  $("wallPill").textContent = o.u ? `univers réduit : ${count(o.u)} flexibles` : "200 flexibles";
+  $("hlNote").innerHTML = o.note || "";
+}
+const selHighlight = (key, extra = "") => { const s = SEL[key]; highlight({ u: s.u, t: key === "all" ? null : s.t, note: calcHTML(key) + extra }); };
+new ResizeObserver(() => { if (Math.abs(wall.clientWidth - lastW) > 1) render(); }).observe(wall);
+
+/* Saisie + vérification d'une réponse numérique */
+function checkInput(inp, fb) {
+  const v = parse(inp.value), a = +inp.dataset.a;
+  inp.classList.remove("ok", "ko");
+  if (isNaN(v)) { fb.textContent = "Saisissez un nombre décimal (exemple : 0,25)."; fb.className = "fb"; return false; }
+  const ok = same(v, a);
+  inp.classList.add(ok ? "ok" : "ko");
+  fb.textContent = ok ? "Exact !" : (v > 1 ? "Une probabilité est comprise entre 0 et 1." : "Ce n'est pas la bonne valeur.");
+  fb.className = "fb " + (ok ? "good" : "bad");
+  return ok;
+}
+
+/* ---------- Onglets ---------- */
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const enter = {};
+function showTab(name) {
+  tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
+  document.querySelectorAll(".tabpanel").forEach(p => { p.hidden = p.id !== "tab-" + name; });
+  if (history.replaceState) history.replaceState(null, "", "#" + name);
+  enter[name]();
+}
+tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+/* ===== 1. Traduire les données ===== */
+const TR = [
+  { txt: "40 % des flexibles du magasin sont d'origine constructeur.", a: "C",
+    why: "Aucune condition : on regarde parmi tous les flexibles. P(C) = 0,40." },
+  { txt: "3 % des flexibles du magasin sont à la fois adaptables et défectueux.", a: "nCD",
+    why: "« à la fois… et… », parmi tous les flexibles du magasin : c'est une intersection. P(C̄ ∩ D) = 0,03." },
+  { txt: "96 % des flexibles du magasin ne sont pas défectueux.", a: "nD",
+    why: "« ne sont pas défectueux » : c'est l'événement contraire de D. P(D̄) = 0,96." }
+];
+const TROPTS = ["C", "nC", "D", "nD", "nCD", "nC>D", "D>nC"];
+const trDone = {};
+function trBuild() {
+  $("trList").innerHTML = TR.map((q, i) =>
+    `<div class="tr"><p class="qphrase">« ${q.txt} »</p><div class="qopts" data-i="${i}">` +
+    [...TROPTS].sort(() => Math.random() - 0.5).map(k => `<button type="button" data-k="${k}">${SEL[k].lab}</button>`).join("") +
+    `</div><p class="msg" hidden></p></div>`).join("");
+  $("trList").querySelectorAll(".qopts").forEach(box => box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const i = +box.dataset.i, q = TR[i], ok = b.dataset.k === q.a;
+    box.querySelectorAll("button").forEach(x => { x.disabled = true; if (x.dataset.k === q.a) x.classList.add("good"); });
+    if (!ok) b.classList.add("wrong");
+    const m = box.nextElementSibling; m.hidden = false; m.className = "msg " + (ok ? "ok" : "ko");
+    m.textContent = (ok ? "Exact ! " : "Non. ") + q.why;
+    trDone[i] = ok; selHighlight(q.a);
+    const n = Object.keys(trDone).length;
+    if (n === TR.length) { const s = Object.values(trDone).filter(Boolean).length; const tm = $("trMsg"); tm.hidden = false; tm.className = "msg " + (s === 3 ? "ok" : ""); tm.textContent = `${s} bonne(s) réponse(s) sur 3. Données : P(C) = 0,40 ; P(C̄ ∩ D) = 0,03 ; P(D̄) = 0,96.`; }
+  })));
+}
+$("trClear").addEventListener("click", () => { for (const k in trDone) delete trDone[k]; $("trMsg").hidden = true; trBuild(); highlight({}); });
+const ERR = {
+  ok: { key: "nCD", txt: "Parmi les <b>200</b> flexibles du magasin, 6 sont adaptables et défectueux : 6 / 200 = 0,03. C'est bien la donnée de l'énoncé." },
+  el: { key: "nC>D", txt: "L'élève ne regarde que les <b>120</b> flexibles adaptables : 6 / 120 = 0,05, et non 0,03. Il a changé l'univers sans que l'énoncé le dise." }
+};
+let errSel = null;
+function errRender() {
+  document.querySelectorAll("#errSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.e === errSel));
+  if (!errSel) { $("errCalc").innerHTML = ""; return; }
+  const E = ERR[errSel], s = SEL[E.key], v = value(E.key);
+  $("errCalc").innerHTML = `<div class="bigcalc"><span>${s.lab} =</span><span class="frac"><span>${v.n}</span><span>${v.d}</span></span><span>= ${fp(v.p)}</span></div>`;
+  $("errTxt").innerHTML = E.txt;
+  selHighlight(E.key);
+}
+document.querySelectorAll("#errSeg button").forEach(b => b.addEventListener("click", () => { errSel = errSel === b.dataset.e ? null : b.dataset.e; errRender(); if (!errSel) highlight({}); }));
+enter.donnees = () => { if (errSel) errRender(); else highlight({}); };
+
+/* ===== 2. Tableau de Karnaugh ===== */
+const KROWS = [["D", "CD", "nCD", "D"], [OV("D"), "CnD", "nCnD", "nD"], ["Total", "C", "nC", "all"]];
+const kBody = document.querySelector("#kTable tbody");
+kBody.innerHTML = KROWS.map((r, i) => `<tr${i === 2 ? ' class="tot"' : ""}><th>${r[0]}</th>` +
+  [1, 2, 3].map(j => { const k = r[j], v = value(k).p;
+    return `<td><input inputmode="decimal" autocomplete="off" data-k="${k}" data-a="${v}" aria-label="${SEL[k].lab.replace(/<[^>]+>/g, "")}"${k === "all" ? ' value="1" readonly' : ""}></td>`; }).join("") + "</tr>").join("");
+const kInputs = [...kBody.querySelectorAll("input:not([readonly])")];
+kInputs.forEach(inp => {
+  inp.addEventListener("input", () => inp.classList.remove("ok", "ko"));
+  inp.addEventListener("focus", () => selHighlight(inp.dataset.k));
+});
+$("kCheck").addEventListener("click", () => {
+  let ok = 0, filled = 0, pct = false;
+  kInputs.forEach(inp => {
+    if (inp.value.trim() === "") { inp.classList.remove("ok", "ko"); return; }
+    filled++; const v = parse(inp.value); if (v > 1) pct = true;
+    const good = same(v, +inp.dataset.a);
+    inp.classList.toggle("ok", good); inp.classList.toggle("ko", !good); if (good) ok++;
+  });
+  const m = $("kMsg"); m.hidden = false;
+  if (ok === kInputs.length) { m.className = "msg ok"; m.textContent = "Bravo, le tableau est juste ! Contrôle : 0,39 + 0,57 = 0,96. Rangez les flexibles en tableau de Karnaugh pour le voir."; setSorted(true); }
+  else { m.className = "msg" + (filled ? " ko" : ""); m.textContent = `${ok} case(s) juste(s) sur ${kInputs.length}.` + (pct ? " Attention : on écrit des probabilités (0,40 et non 40)." : "") + (filled < kInputs.length ? " Il reste des cases vides." : " Corrigez les cases en rouge."); }
+});
+const KSTEPS = [
+  ["C", "Donnée : 40 % des flexibles sont d'origine constructeur.", "P(C) = 0,40"],
+  ["nCD", "Donnée : 3 % des flexibles sont à la fois adaptables et défectueux.", "P(C̄ ∩ D) = 0,03"],
+  ["nD", "Donnée : 96 % des flexibles ne sont pas défectueux.", "P(D̄) = 0,96"],
+  ["nC", "Total de la ligne « Total ».", "P(C̄) = 1 − 0,40 = 0,60"],
+  ["D", "Total de la colonne « Total ».", "P(D) = 1 − 0,96 = 0,04"],
+  ["CD", "Ligne D.", "P(C ∩ D) = 0,04 − 0,03 = 0,01"],
+  ["CnD", "Colonne C.", "P(C ∩ D̄) = 0,40 − 0,01 = 0,39"],
+  ["nCnD", "Colonne C̄.", "P(C̄ ∩ D̄) = 0,60 − 0,03 = 0,57"],
+  [null, "Contrôle sur la ligne D̄.", "0,39 + 0,57 = 0,96 ✓"]
+];
+let kStepN = 0;
+function kShowSteps() {
+  $("kSteps").innerHTML = KSTEPS.slice(0, kStepN).map(s => `<li>${s[1]} <span class="formule">${s[2]}</span></li>`).join("");
+  KSTEPS.slice(0, kStepN).forEach(s => { if (!s[0]) return; const inp = kBody.querySelector(`[data-k="${s[0]}"]`); inp.value = fp(+inp.dataset.a); inp.classList.add("ok"); inp.classList.remove("ko"); });
+  const last = KSTEPS[kStepN - 1]; if (last && last[0]) selHighlight(last[0]);
+  $("kStep").textContent = kStepN >= KSTEPS.length ? "Correction terminée" : (kStepN ? "Étape suivante" : "Correction pas à pas");
+  $("kStep").disabled = kStepN >= KSTEPS.length;
+}
+$("kStep").addEventListener("click", () => { kStepN = Math.min(KSTEPS.length, kStepN + 1); $("kMsg").hidden = true; kShowSteps(); });
+$("kSol").addEventListener("click", () => { kStepN = KSTEPS.length; $("kMsg").hidden = true; kShowSteps(); setSorted(true); highlight({}); });
+$("kClear").addEventListener("click", () => { kStepN = 0; kInputs.forEach(inp => { inp.value = ""; inp.classList.remove("ok", "ko"); }); $("kMsg").hidden = true; kShowSteps(); highlight({}); });
+enter.karnaugh = () => highlight({});
+
+/* ===== 3. Lire le tableau ===== */
+const LEC = [
+  { id: "a", key: "D", txt: "le flexible est défectueux",
+    cor: "Lecture directe dans le tableau : <span class=\"formule\">P(D) = 0,04</span>." },
+  { id: "b", key: "CuD", txt: "le flexible est d'origine constructeur <b>ou</b> défectueux",
+    cor: "<span class=\"formule\">P(C ∪ D) = P(C) + P(D) − P(C ∩ D) = 0,40 + 0,04 − 0,01 = 0,43</span><br>ou somme de trois cases : 0,01 + 0,39 + 0,03 = 0,43." },
+  { id: "c", key: "nCnD", txt: "le flexible est adaptable <b>et</b> n'est pas défectueux",
+    cor: "C'est une case du tableau : <span class=\"formule\">P(C̄ ∩ D̄) = 0,57</span>." },
+  { id: "d", key: "nCunD", txt: "le flexible est adaptable <b>ou</b> n'est pas défectueux",
+    cor: "Le contraire de « adaptable <b>ou</b> non défectueux » est « d'origine constructeur <b>et</b> défectueux », soit C ∩ D.<br><span class=\"formule\">P(C̄ ∪ D̄) = 1 − P(C ∩ D) = 1 − 0,01 = 0,99</span>",
+    hint: "On pourra chercher l'événement contraire : quels flexibles restent éteints ?" }
+];
+$("lecList").innerHTML = LEC.map(q => `<div class="lec" data-k="${q.key}">
+  <p class="qphrase clk"><b>${q.id})</b> « ${q.txt} »${q.hint ? ` <span class="cap">${q.hint}</span>` : ""}</p>
+  <div class="ask"><label for="lec-${q.id}">${SEL[q.key].lab} =</label><input id="lec-${q.id}" inputmode="decimal" autocomplete="off" data-a="${value(q.key).p}">
+  <button type="button" class="btn" data-check="lec-${q.id}">Vérifier</button><span class="fb" id="lec-${q.id}fb"></span></div>
+  <details><summary>Correction</summary><p>${q.cor}</p></details></div>`).join("");
+document.querySelectorAll(".lec").forEach(d => {
+  const show = () => { document.querySelectorAll(".lec").forEach(x => x.classList.toggle("on", x === d)); selHighlight(d.dataset.k); };
+  d.querySelector(".qphrase").addEventListener("click", show);
+  d.querySelector("input").addEventListener("focus", show);
+});
+enter.lecture = () => { const on = document.querySelector(".lec.on"); if (on) selHighlight(on.dataset.k); else highlight({}); setSorted(true); };
+
+/* ===== 4. Du tableau à l'arbre ===== */
+const CONDQ = [
+  { key: "C>D", f: ["P(C ∩ D)", "P(C)", "0,01", "0,40"] },
+  { key: "nC>D", f: [`P(${OV("C")} ∩ D)`, `P(${OV("C")})`, "0,03", "0,60"] }
+];
+$("condList").innerHTML = CONDQ.map(q => `<div class="lec cond" data-k="${q.key}">
+  <div class="ask"><label for="c-${q.key}">${SEL[q.key].lab} =</label><input id="c-${q.key}" inputmode="decimal" autocomplete="off" data-a="${value(q.key).p}">
+  <button type="button" class="btn" data-check="c-${q.key}">Vérifier</button><span class="fb" id="c-${q.key}fb"></span></div>
+  <details><summary>Correction</summary><div class="bigcalc"><span>${SEL[q.key].lab} =</span><span class="frac"><span>${q.f[0]}</span><span>${q.f[1]}</span></span><span>=</span><span class="frac"><span>${q.f[2]}</span><span>${q.f[3]}</span></span><span>= ${fp(value(q.key).p)}</span></div></details></div>`).join("");
+document.querySelectorAll(".cond").forEach(d => d.querySelector("input").addEventListener("focus", () => selHighlight(d.dataset.k, ` <span class="cap">— univers réduit ; on divise la case du tableau par le total de la colonne.</span>`)));
+
+const LINK = {
+  C: ["C"], nC: ["nC"],
+  "C>D": ["C>D"], "C>nD": ["C>nD"], "nC>D": ["nC>D"], "nC>nD": ["nC>nD"],
+  CD: ["C", "C>D", "leaf-CD"], CnD: ["C", "C>nD", "leaf-CnD"], nCD: ["nC", "nC>D", "leaf-nCD"], nCnD: ["nC", "nC>nD", "leaf-nCnD"]
+};
+const LEAF = { "C>D": ["CD", "C"], "C>nD": ["CnD", "C"], "nC>D": ["nCD", "nC"], "nC>nD": ["nCnD", "nC"] };
+let tSel = null;
+function buildTree() {
+  const svg = $("tree"), hide = $("tHide").checked;
+  const val = k => hide ? "…" : fp(value(k).p);
+  const N = (x, y) => ({ x, y });
+  const root = N(16, 130), nCn = N(150, 68), nnC = N(150, 192);
+  const lv2 = { "C>D": N(290, 32), "C>nD": N(290, 104), "nC>D": N(290, 156), "nC>nD": N(290, 228) };
+  let h = "";
+  const branch = (key, a, b, ev, isOv) => {
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 2;
+    h += `<g class="br" data-sel="${key}"><path d="M${a.x} ${a.y} L${b.x - 14} ${b.y}"/>` +
+      `<rect x="${mx - 26}" y="${my - 11}" width="52" height="20" rx="5"/><text class="v" x="${mx}" y="${my + 4}" text-anchor="middle">${val(key)}</text></g>` +
+      `<text class="ev" x="${b.x - 4}" y="${b.y + 5}"${isOv ? ' text-decoration="overline"' : ""}>${ev}</text>`;
+  };
+  h += `<circle cx="${root.x}" cy="${root.y}" r="4" fill="var(--peg)"/>`;
+  branch("C", root, nCn, "C", false); branch("nC", root, nnC, "C", true);
+  const from = { "C>D": nCn, "C>nD": nCn, "nC>D": nnC, "nC>nD": nnC };
+  for (const k in lv2) branch(k, { x: from[k].x + 14, y: from[k].y }, lv2[k], "D", k.endsWith("nD"));
+  for (const k in LEAF) {
+    const L = lv2[k], [key, first] = LEAF[k];
+    const t1 = first === "nC" ? '<tspan text-decoration="overline">C</tspan>' : "C";
+    const t2 = k.endsWith("nD") ? '<tspan text-decoration="overline">D</tspan>' : "D";
+    const prod = hide ? "…" : `${fp(value(first).p).replace(/0$/, "")} × ${fp(value(k).p)} = ${fp(value(key).p)}`;
+    h += `<g class="leaf" data-sel="leaf-${key}"><rect x="${L.x + 16}" y="${L.y - 14}" width="262" height="26" rx="6"/>` +
+      `<text x="${L.x + 24}" y="${L.y + 4}">P(${t1} ∩ ${t2}) = ${prod}</text></g>`;
+  }
+  svg.innerHTML = h;
+  svg.querySelectorAll("[data-sel]").forEach(g => g.addEventListener("click", () => tChoose(g.dataset.sel.replace("leaf-", ""))));
+  tMark();
+}
+function tMark() {
+  const on = tSel ? LINK[tSel] : [];
+  document.querySelectorAll(".tree [data-sel]").forEach(e => e.classList.toggle("on", on.includes(e.dataset.sel)));
+}
+function tChoose(key) {
+  tSel = tSel === key ? null : key; tMark();
+  const m = $("pathMsg");
+  if (!tSel) { highlight({}); m.hidden = true; return; }
+  selHighlight(key, SEL[key].u ? ` <span class="cap">— univers réduit aux flexibles du nœud de départ.</span>` : "");
+  const leaf = Object.keys(LEAF).find(k => LEAF[k][0] === key);
+  if (leaf) {
+    const [, first] = LEAF[leaf]; m.hidden = false; m.className = "msg";
+    m.innerHTML = `Chemin : <span class="formule">${SEL[key].lab} = ${SEL[first].lab} × ${SEL[leaf].lab} = ${fp(value(first).p)} × ${fp(value(leaf).p)} = ${fp(value(key).p)}</span> : on retrouve la case du tableau de Karnaugh.`;
+  } else m.hidden = true;
+}
+$("tHide").addEventListener("change", buildTree);
+enter.arbre = () => { buildTree(); setSorted(true); if (tSel) selHighlight(tSel); else highlight({}); };
+
+/* ===== 5. Inverser la condition ===== */
+const burst = { n: 0, a: 0 };
+const defect = flex.filter(isD);
+document.querySelectorAll("#burstActions [data-n]").forEach(b => b.addEventListener("click", () => {
+  let f;
+  for (let i = 0; i < +b.dataset.n; i++) { f = defect[Math.floor(Math.random() * defect.length)]; burst.n++; if (!f.c) burst.a++; }
+  highlight({ u: isD, t: not(isC), pick: f.id, note: `Flexible n° ${f.id} : <b>${f.c ? "origine constructeur" : "adaptable"}</b>.` });
+  $("burstTxt").innerHTML = `Flexibles éclatés : ${frInt(burst.n)} — dont adaptables : ${frInt(burst.a)} — fréquence : <b>${fr(burst.a / burst.n, 3)}</b>. ` +
+    `La fréquence se rapproche de P<sub>D</sub>(${OV("C")}).`;
+}));
+$("burstReset").addEventListener("click", () => { burst.n = burst.a = 0; $("burstTxt").textContent = "Seuls les flexibles défectueux peuvent éclater : l'univers se réduit aux 8 flexibles rouges."; highlight({ u: isD }); });
+let invSel = null;
+document.querySelectorAll("#invSeg button").forEach(b => b.addEventListener("click", () => {
+  invSel = invSel === b.dataset.c ? null : b.dataset.c;
+  document.querySelectorAll("#invSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.c === invSel));
+  if (invSel) selHighlight(invSel); else highlight({});
+}));
+enter.inverser = () => { setSorted(true); if (invSel) selHighlight(invSel); else highlight({ u: isD }); };
+
+/* Boutons « Vérifier » des réponses isolées */
+document.querySelectorAll("[data-check]").forEach(b => b.addEventListener("click", () => {
+  const id = b.dataset.check; checkInput($(id), $(id + "fb"));
+}));
+document.querySelectorAll(".ask input").forEach(inp => inp.addEventListener("keydown", e => { if (e.key === "Enter") checkInput(inp, $(inp.id + "fb")); }));
+
+/* ---------- Démarrage ---------- */
+trBuild(); kShowSteps();
+function fromHash() { const h = location.hash.slice(1); showTab(tabs.some(t => t.dataset.tab === h) ? h : "donnees"); }
+window.addEventListener("hashchange", fromHash);
+render();
+fromHash();
+}
+</script>
+</body>
+</html>
