@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probabilités conditionnelles — les deux pompes d'une pelle hydraulique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Les deux pompes d'une pelle hydraulique : 100 saisons de travaux, chaque carré coupé en deux (pompe A | pompe B).
+   Partie D du problème « Maintenance d'un parc d'engins » : arbre, Karnaugh en probabilités, « au moins une », inversion, bilan. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #1c2433; --muted: #5a6476; --line: #dde2ea;
+  --accent: #f37825; --accent-ink: #b9530f; --accent-soft: #fef2e8;
+  --blue: #284678; --blue-soft: #eef2f8; --data: #2f6fc0;
+  --mc: #284678; --mc-ink: #ffffff;      /* moteur, transmission, électricité */
+  --ch: #7a6a55; --ch-ink: #ffffff;      /* train de chenilles */
+  --good: #2c8a5a; --bad: #c8323f; --bad-soft: #fbe9ea;
+  --grid-strong: #cfd6e1; --peg: #7c8596;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+    --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435; --data: #7fb0f0;
+    --mc: #6f93c9; --mc-ink: #0e131b; --ch: #a8977f; --ch-ink: #0e131b;
+    --good: #5cc58f; --bad: #ef6b75; --bad-soft: #3a1d21; --grid-strong: #323c4c; --peg: #8a94a6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #181e28; --ink: #e6eaf1; --muted: #9aa4b6; --line: #2a3240;
+  --accent: #f68b45; --accent-ink: #ffb27c; --accent-soft: #2a1d13; --blue: #9db8e8; --blue-soft: #1b2435; --data: #7fb0f0;
+  --mc: #6f93c9; --mc-ink: #0e131b; --ch: #a8977f; --ch-ink: #0e131b;
+  --good: #5cc58f; --bad: #ef6b75; --bad-soft: #3a1d21; --grid-strong: #323c4c; --peg: #8a94a6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 4px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 78ch; }
+.lead b { color: var(--ink); font-weight: 600; }
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--data); text-decoration: none; font-size: 14px; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.ov { text-decoration: overline; }
+sub { font-size: .72em; }
+
+/* Onglets */
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.tabs button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--font-body); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.tabs button .num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  font: 600 12px var(--font-mono); background: var(--blue-soft); color: var(--blue); }
+.tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
+.tabs button[aria-selected="true"] .num { background: var(--accent); color: #fff; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Mise en page : le classeur à gauche, l'étape à droite */
+.main { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+@media (min-width: 1000px) { .wallpanel { position: sticky; top: 12px; } }
+@media (max-width: 999px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; display: grid; gap: 14px; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0; }
+.pill { font: 500 12.5px var(--font-mono); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.cap { font-size: 13px; color: var(--muted); margin: 0; }
+p { margin: 0; }
+
+/* Encadrés tcolorbox */
+.boite { background: var(--surface); border: 1px solid var(--blue); border-radius: 3px; overflow: hidden; }
+.boite-titre { background: var(--blue); color: #fff; font-weight: 700; font-size: 14.5px; padding: 6px 12px; }
+:root[data-theme="dark"] .boite-titre { color: #10141b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .boite-titre { color: #10141b; } }
+.boite.orange { border-color: var(--accent); }
+.boite.orange .boite-titre { background: var(--accent); color: #fff; }
+.boite-corps { padding: 10px 12px; font-size: 14px; display: grid; gap: 6px; }
+.boite-corps ul { margin: 0; padding-left: 18px; }
+.formule { font: 500 14.5px var(--font-mono); background: var(--blue-soft); border-radius: 6px; padding: 5px 10px; display: inline-block; }
+
+/* Boutons */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: 500 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--peg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.ghost { color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); gap: 2px; }
+.seg button { font: 600 13.5px var(--font-body); color: var(--muted); background: transparent; border: 0; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: var(--surface); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.opts input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Le classeur de fiches */
+.wallbox { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; overflow: hidden; }
+.wall { position: relative; width: 100%; transition: height .5s ease; }
+.card { position: absolute; left: 0; top: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center;
+  font: 700 10px var(--font-mono); cursor: pointer; user-select: none;
+  transition: transform .75s cubic-bezier(.3,.8,.3,1) var(--d, 0s), opacity .3s, box-shadow .2s, width .4s, height .4s; }
+.card.H { background: var(--accent); color: #fff; }
+.card.M { background: var(--mc); color: var(--mc-ink); }
+.card.C { background: var(--ch); color: var(--ch-ink); }
+.card.tiny { font-size: 0 !important; }
+.card.soft { opacity: .42; }
+.card.out { opacity: .08; }
+.card.tgt { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); z-index: 1; }
+.card.pick { z-index: 3; animation: pick 1s ease-out; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--accent); }
+@keyframes pick { 0% { scale: 2.2; } 100% { scale: 1; } }
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.labels > div { position: absolute; animation: fadein .5s ease; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.labels.still > div { animation: none; }
+.lb { display: flex; flex-direction: column; justify-content: center; padding: 3px 8px; font-weight: 600; font-size: 13px; line-height: 1.2; }
+.lb.ch { align-items: center; text-align: center; }
+.lb small { font: 600 12px var(--font-mono); color: var(--accent-ink); margin-top: 2px; }
+.lb .big { font: 700 17px var(--font-mono); }
+.cell { border: 1px solid var(--grid-strong); background: var(--surface); }
+.cnt { text-align: right; font: 600 12px var(--font-mono); color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--k); }
+.hlnote { min-height: 1.6em; font-size: 14.5px; }
+.hlnote .formule { background: var(--accent-soft); }
+
+/* Fiche tirée */
+.fiche { border: 1px solid var(--line); border-left: 5px solid var(--k, var(--peg)); border-radius: 6px; padding: 10px 12px; background: var(--bg); display: grid; gap: 4px; min-height: 92px; }
+.fiche .num { font: 600 12px var(--font-mono); color: var(--muted); }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font: 600 12.5px var(--font-mono); padding: 1px 9px; border-radius: 999px; border: 1.5px solid; }
+.tag.yes { color: var(--good); border-color: var(--good); }
+.tag.no { color: var(--muted); border-color: var(--line); }
+
+/* Tableaux */
+.tscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+th { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+th.rowh { text-align: left; color: var(--ink); white-space: normal; min-width: 120px; }
+td { font: 500 14px var(--font-mono); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tr.tot th, tr.tot td { border-top: 2px solid var(--line); font-weight: 600; }
+td input { width: 62px; font: 600 15px var(--font-mono); text-align: center; padding: 5px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+td input.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+td input.ko { border-color: var(--bad); background: var(--bad-soft); }
+td input[readonly] { border-style: dashed; color: var(--muted); }
+tr.clk { cursor: pointer; }
+tr.clk:hover td, tr.clk:hover th { background: var(--blue-soft); }
+tr.clk.on td, tr.clk.on th { background: var(--accent-soft); }
+.msg { margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 14px; background: var(--blue-soft); }
+.msg.ok { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.msg.ko { background: var(--bad-soft); }
+details { font-size: 14px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--data); }
+details ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Fraction */
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font: 700 22px var(--font-mono); line-height: 1.15; margin: 0 4px; }
+.frac span:first-child { border-bottom: 2.5px solid currentColor; padding: 0 6px; color: var(--accent-ink); }
+.frac span:last-child { padding: 0 6px; }
+.bigcalc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 700 22px var(--font-mono); padding: 10px 0; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.compare > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; display: grid; gap: 4px; }
+.compare b { font: 700 16px var(--font-mono); }
+.ro { border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; }
+.ro span { display: block; font-size: 11.5px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.ro strong { font: 600 18px var(--font-mono); }
+
+/* Karnaugh et arbre */
+.karn td { padding: 0; }
+.kc { width: 100%; min-width: 70px; font: 600 15px var(--font-mono); padding: 9px 6px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.kc:hover { background: var(--blue-soft); }
+.kc.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.kc.den { background: var(--blue-soft); box-shadow: inset 0 0 0 2px var(--blue); }
+.karn th { font: 700 15px var(--font-mono); color: var(--ink); }
+.treebox { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px; overflow-x: auto; }
+svg.tree { display: block; width: 100%; min-width: 470px; height: auto; }
+.tree .br { cursor: pointer; }
+.tree .br path { stroke: var(--grid-strong); stroke-width: 2.2; fill: none; }
+.tree .br rect { fill: var(--surface); stroke: var(--line); }
+.tree .br:hover rect { stroke: var(--blue); }
+.tree .br.on path { stroke: var(--accent); stroke-width: 4; }
+.tree .br.on rect { fill: var(--accent-soft); stroke: var(--accent); }
+.tree text { font: 600 13px var(--font-mono); fill: var(--ink); }
+.tree text.ev { font: 700 15px var(--font-mono); }
+.tree text.v { font-size: 12.5px; }
+.tree .leaf { cursor: pointer; }
+.tree .leaf rect { fill: transparent; }
+.tree .leaf.on rect { fill: var(--accent-soft); stroke: var(--accent); }
+
+/* Quiz bilan */
+.qphrase { font-size: 16px; font-weight: 500; padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 0 8px 8px 0; }
+.qopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.qopts button { font: 600 15px var(--font-mono); padding: 9px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.qopts button:hover { border-color: var(--blue); }
+.qopts button.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.qopts button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.qopts button:disabled { cursor: default; }
+.qbar { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+
+footer { text-align: center; color: var(--muted); font-size: 12.5px; font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .card, .wall { transition: none; } .card.pick, .labels > div { animation: none; } }
+.doc-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 600 14px var(--font-body); color: var(--blue); text-decoration: none; border: 1.5px solid var(--blue); border-radius: 8px; padding: 6px 12px; }
+.doc-link:hover { background: var(--blue); color: var(--surface); }
+.doc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Propre à cette simulation */
+.card.ps { background: var(--grid-strong); gap: 1px; padding: 0; overflow: hidden; border-radius: 4px; border: 1px solid var(--grid-strong); }
+.card.ps i { flex: 1; align-self: stretch; display: flex; align-items: center; justify-content: center; font-style: normal; background: var(--surface); color: transparent; }
+.card.ps i.ka { background: var(--accent); color: #fff; }
+.card.ps i.kb { background: var(--mc); color: var(--mc-ink); }
+.card.ps.tiny i { font-size: 0; }
+.pumps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+.pp { border: 1.5px solid var(--line); border-radius: 6px; padding: 3px 8px; font-weight: 600; }
+.pp.res { background: var(--bg); }
+.pp.pa { border-color: var(--accent); color: var(--accent-ink); }
+.pp.pb { border-color: var(--mc); color: var(--blue); }
+.arr { color: var(--muted); }
+.words .w { cursor: pointer; border-radius: 4px; padding: 0 1px; }
+.words .w:hover { background: var(--blue-soft); }
+.words .w.good { background: color-mix(in srgb, var(--good) 22%, transparent); }
+.words .w.wrong { background: var(--bad-soft); }
+.tree .br.unk text { fill: var(--muted); }
+.tree .br.unk path { stroke-dasharray: 5 4; }
+.legend .nok::before, .legend .ov::before { display: none; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font: 600 15px var(--font-mono); }
+.ask input { width: 90px; font: 600 15px var(--font-mono); text-align: center; padding: 6px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ask input.ok, .kin input.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+.ask input.ko, .kin input.ko { border-color: var(--bad); background: var(--bad-soft); }
+.kin td input { width: 76px; }
+.fb { font: 500 14px var(--font-body); color: var(--muted); }
+.fb.good { color: var(--good); font-weight: 600; }
+.fb.bad { color: var(--bad); font-weight: 600; }
+.lec { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.lec:last-child { border-bottom: 0; padding-bottom: 0; }
+.lec .qphrase.clk { cursor: pointer; font-size: 15px; }
+.lec.on .qphrase { background: var(--accent-soft); }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 14px; }
+.steps:empty { display: none; }
+.bar { height: 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--mc); }
+.bigcalc .frac span:first-child { font-size: 18px; }
+.qopts button:disabled { opacity: 1; }
+</style>
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/android-chrome-192x192.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="index.html" class="back-link">← Simulations et modélisations</a>
+    <p class="eyebrow">Simulation · BTS · Probabilités conditionnelles</p>
+    <h1>Les deux pompes d'une pelle hydraulique</h1>
+    <p class="lead">Partie D du problème « Maintenance d'un parc d'engins ». Les deux pompes A et B puisent dans le <b>même réservoir d'huile</b> :
+      quand l'une casse, les particules métalliques fragilisent l'autre. On observe <b>100 saisons de travaux</b> : chaque carré est une saison,
+      sa moitié gauche s'allume en <b>orange</b> si la pompe A est tombée en panne, sa moitié droite en <b>bleu</b> si la pompe B est tombée en panne.</p>
+    <a class="doc-link" href="fiche-maintenance-engins.pdf" target="_blank" rel="noopener">📄 Problème complet (PDF)</a>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Étapes">
+    <button type="button" role="tab" data-tab="donnees" aria-selected="true"><span class="num">1</span>Traduire les données</button>
+    <button type="button" role="tab" data-tab="arbre" aria-selected="false"><span class="num">2</span>Arbre : les deux en panne</button>
+    <button type="button" role="tab" data-tab="karnaugh" aria-selected="false"><span class="num">3</span>Tableau de Karnaugh</button>
+    <button type="button" role="tab" data-tab="fonctionnent" aria-selected="false"><span class="num">4</span>Les deux fonctionnent</button>
+    <button type="button" role="tab" data-tab="retour" aria-selected="false"><span class="num">5</span>Retour à l'arbre</button>
+    <button type="button" role="tab" data-tab="inverser" aria-selected="false"><span class="num">6</span>Inverser la condition</button>
+    <button type="button" role="tab" data-tab="bilan" aria-selected="false"><span class="num">7</span>Bilan</button>
+  </nav>
+
+  <div class="main">
+    <!-- ===== Les 100 saisons (commun à toutes les étapes) ===== -->
+    <section class="panel wallpanel" aria-labelledby="wallTitle">
+      <div class="panel-head">
+        <h2 id="wallTitle">100 saisons de travaux</h2>
+        <span class="pill" id="wallPill">100 saisons</span>
+      </div>
+      <div class="pumps" aria-hidden="true">
+        <span class="pp res">Réservoir d'huile</span><span class="arr">→</span>
+        <span class="pp pa">Pompe A · flèche, balancier, godet</span>
+        <span class="pp pb">Pompe B · translation, tourelle</span>
+      </div>
+      <div class="wallbox"><div class="wall" id="wall" role="img" aria-label="Les 100 saisons de travaux"><div class="labels" id="labels"></div></div></div>
+      <div class="legend">
+        <span style="--k:var(--accent)">moitié gauche : pompe A en panne (A)</span>
+        <span style="--k:var(--mc)">moitié droite : pompe B en panne (B)</span>
+      </div>
+      <div class="seg" role="group" aria-label="Disposition des saisons" id="sortSeg">
+        <button type="button" data-v="0" aria-pressed="true">Saisons en vrac</button>
+        <button type="button" data-v="1" aria-pressed="false">Ranger en tableau de Karnaugh</button>
+      </div>
+      <p class="hlnote" id="hlNote" aria-live="polite"></p>
+    </section>
+
+    <!-- ===== Étapes ===== -->
+    <div class="stack">
+
+      <!-- 1. Traduire les données -->
+      <div class="tabpanel stack" id="tab-donnees">
+        <div class="boite orange">
+          <div class="boite-titre">Données</div>
+          <div class="boite-corps">
+            <p>A : « la pompe A tombe en panne pendant la saison » ; B : « la pompe B tombe en panne pendant la saison ».</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Traduire les trois données</h2><span class="pill">question 1</span></div>
+          <div id="trList" class="stack"></div>
+          <p class="msg" id="trMsg" hidden></p>
+          <div class="actions"><button type="button" class="btn ghost" id="trClear">Recommencer</button></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Laquelle est conditionnelle ?</h2><span class="pill">question 1</span></div>
+          <p class="cap">Cliquez sur le mot de l'énoncé qui annonce une probabilité conditionnelle.</p>
+          <p class="qphrase words" id="words"></p>
+          <p class="msg" id="wordMsg" hidden></p>
+          <details>
+            <summary>Correction</summary>
+            <p><span class="formule">P(A) = 0,10</span> <span class="formule">P(B) = 0,13</span> <span class="formule">P<sub>A</sub>(B) = 0,4</span></p>
+            <p>La troisième est une probabilité conditionnelle, reconnaissable aux mots <b>« sachant que »</b> : l'événement connu
+              (A, la pompe A est tombée en panne) s'écrit <b>en indice</b>.</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- 2. Arbre : les deux en panne -->
+      <div class="tabpanel stack" id="tab-arbre" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Placer les valeurs connues</h2><span class="pill">question 2</span></div>
+          <div class="ask"><label for="q2a">P(<span class="ov">A</span>) =</label><input id="q2a" inputmode="decimal" autocomplete="off" data-a="0.9" data-sel="nA">
+            <button type="button" class="btn" data-check="q2a">Vérifier</button><span class="fb" id="q2afb"></span></div>
+          <div class="ask"><label for="q2b">P<sub>A</sub>(<span class="ov">B</span>) =</label><input id="q2b" inputmode="decimal" autocomplete="off" data-a="0.6" data-sel="A>nB">
+            <button type="button" class="btn" data-check="q2b">Vérifier</button><span class="fb" id="q2bfb"></span></div>
+          <div class="treebox"><svg class="tree" id="tree1" viewBox="0 0 580 260" role="img" aria-label="Arbre pondéré"></svg></div>
+          <div class="opts"><label><input type="checkbox" id="t1Hide" checked> Masquer les valeurs (arbre à compléter)</label></div>
+          <p class="cap">Les branches issues de <span class="ov">A</span> restent inconnues pour l'instant : on les trouvera à la question 7.
+            Cliquez sur une branche ou un chemin pour allumer les saisons correspondantes.</p>
+          <details>
+            <summary>Correction</summary>
+            <p><span class="formule">P(<span class="ov">A</span>) = 1 − 0,10 = 0,90</span> et <span class="formule">P<sub>A</sub>(<span class="ov">B</span>) = 1 − 0,4 = 0,6</span> :
+              la somme des branches issues d'un même nœud vaut 1.</p>
+          </details>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Les deux pompes tombent en panne</h2><span class="pill">question 3</span></div>
+          <p>On suit le chemin A puis B : <span class="formule">P(A ∩ B) = P(A) × P<sub>A</sub>(B)</span></p>
+          <div class="ask"><label for="q3">P(A ∩ B) =</label><input id="q3" inputmode="decimal" autocomplete="off" data-a="0.04" data-sel="AB">
+            <button type="button" class="btn" data-check="q3">Vérifier</button><span class="fb" id="q3fb"></span></div>
+          <details>
+            <summary>Correction</summary>
+            <p><span class="formule">P(A ∩ B) = 0,10 × 0,4 = 0,04</span> : 4 saisons sur 100 voient casser les deux pompes.</p>
+          </details>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Au moins une pompe fonctionne</h2><span class="pill">question 4</span></div>
+          <div class="ask"><label for="q4">P(<span class="ov">A</span> ∪ <span class="ov">B</span>) =</label><input id="q4" inputmode="decimal" autocomplete="off" data-a="0.96" data-sel="nAunB">
+            <button type="button" class="btn" data-check="q4">Vérifier</button><span class="fb" id="q4fb"></span></div>
+          <details>
+            <summary>Correction</summary>
+            <p>« Au moins une pompe fonctionne » est le contraire de « les deux pompes sont en panne » :
+              <span class="formule">1 − P(A ∩ B) = 1 − 0,04 = 0,96</span>.</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- 3. Tableau de Karnaugh -->
+      <div class="tabpanel stack" id="tab-karnaugh" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Compléter le tableau de Karnaugh</h2><span class="pill">question 5</span></div>
+          <p class="cap">Les cases contiennent des <b>probabilités</b> (écriture décimale). Placer d'abord P(A), P(B) et P(A ∩ B), puis compléter.</p>
+          <div class="tscroll">
+            <table id="kTable" class="kin">
+              <thead><tr><th></th><th>A</th><th><span class="ov">A</span></th><th>Total</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn primary" id="kCheck">Vérifier</button>
+            <button type="button" class="btn" id="kStep">Correction pas à pas</button>
+            <button type="button" class="btn" id="kSol">Solution</button>
+            <button type="button" class="btn ghost" id="kClear">Effacer</button>
+          </div>
+          <p class="msg" id="kMsg" hidden></p>
+          <ol class="steps" id="kSteps"></ol>
+          <details>
+            <summary>Coup de pouce</summary>
+            <ul>
+              <li>P(A) est un total de colonne, P(B) un total de ligne, P(A ∩ B) une case intérieure.</li>
+              <li>Chaque ligne et chaque colonne se termine par une soustraction ; le total général vaut 1.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <!-- 4. Les deux fonctionnent -->
+      <div class="tabpanel stack" id="tab-fonctionnent" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Les deux pompes fonctionnent toute la saison</h2><span class="pill">question 6</span></div>
+          <div class="lec" data-k="nAnB">
+            <p class="qphrase clk"><b>a)</b> Lire dans le tableau la probabilité que les deux pompes fonctionnent.</p>
+            <div class="ask"><label for="q6a">P(<span class="ov">A</span> ∩ <span class="ov">B</span>) =</label><input id="q6a" inputmode="decimal" autocomplete="off" data-a="0.81">
+              <button type="button" class="btn" data-check="q6a">Vérifier</button><span class="fb" id="q6afb"></span></div>
+            <details><summary>Correction</summary><p>C'est la case <span class="ov">A</span> ∩ <span class="ov">B</span> : <span class="formule">P(<span class="ov">A</span> ∩ <span class="ov">B</span>) = 0,81</span>.</p></details>
+          </div>
+          <div class="lec" data-k="AuB">
+            <p class="qphrase clk"><b>b)</b> Retrouver ce résultat en calculant d'abord P(A ∪ B).</p>
+            <div class="ask"><label for="q6b">P(A ∪ B) =</label><input id="q6b" inputmode="decimal" autocomplete="off" data-a="0.19">
+              <button type="button" class="btn" data-check="q6b">Vérifier</button><span class="fb" id="q6bfb"></span></div>
+            <details><summary>Correction</summary>
+              <p><span class="formule">P(A ∪ B) = P(A) + P(B) − P(A ∩ B) = 0,10 + 0,13 − 0,04 = 0,19</span> : c'est la probabilité qu'au moins une pompe tombe en panne.</p>
+              <p>Son contraire est « aucune pompe ne tombe en panne » : <span class="formule">1 − 0,19 = 0,81</span>.</p></details>
+          </div>
+        </div>
+        <div class="boite orange">
+          <div class="boite-titre">Piège : « au moins une » ou « les deux » ?</div>
+          <div class="boite-corps">
+            <div class="seg" role="group" aria-label="Comparer" id="trapSeg">
+              <button type="button" data-k="nAunB" aria-pressed="false">Au moins une fonctionne</button>
+              <button type="button" data-k="nAnB" aria-pressed="false">Les deux fonctionnent</button>
+            </div>
+            <p>« Au moins une pompe fonctionne » : <b>0,96</b>, contraire de « les deux sont en panne ».</p>
+            <p>« Les deux pompes fonctionnent » : <b>0,81</b>, contraire de « au moins une est en panne ».</p>
+            <p class="cap">Comparez les saisons allumées : la différence, ce sont les 15 saisons où une seule pompe casse.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Retour à l'arbre -->
+      <div class="tabpanel stack" id="tab-retour" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Terminer l'arbre</h2><span class="pill">question 7 a</span></div>
+          <div class="ask"><label for="q7">P<sub><span class="ov">A</span></sub>(B) =</label><input id="q7" inputmode="decimal" autocomplete="off" data-a="0.1" data-sel="nA>B">
+            <button type="button" class="btn" data-check="q7">Vérifier</button><span class="fb" id="q7fb"></span></div>
+          <div class="treebox"><svg class="tree" id="tree2" viewBox="0 0 580 260" role="img" aria-label="Arbre pondéré complet"></svg></div>
+          <div class="opts"><label><input type="checkbox" id="t2Hide" checked> Masquer les valeurs (arbre à compléter)</label></div>
+          <p class="msg" id="pathMsg" hidden></p>
+          <details>
+            <summary>Correction</summary>
+            <div class="bigcalc"><span>P<sub><span class="ov">A</span></sub>(B) =</span><span class="frac"><span>P(<span class="ov">A</span> ∩ B)</span><span>P(<span class="ov">A</span>)</span></span><span>=</span><span class="frac"><span>0,09</span><span>0,90</span></span><span>= 0,1</span></div>
+            <p>puis <span class="formule">P<sub><span class="ov">A</span></sub>(<span class="ov">B</span>) = 1 − 0,1 = 0,9</span>. Contrôle sur l'arbre : 0,9 × 0,9 = 0,81.</p>
+          </details>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>La pollution de l'huile</h2><span class="pill">question 7 b</span></div>
+          <div class="seg" role="group" aria-label="Condition" id="polSeg">
+            <button type="button" data-k="A>B" aria-pressed="false">Sachant A</button>
+            <button type="button" data-k="nA>B" aria-pressed="false">Sachant <span class="ov">A</span></button>
+          </div>
+          <div class="compare">
+            <div><span>la pompe A a cassé</span><b>P<sub>A</sub>(B)</b><div class="bar"><i style="width:80%"></i></div><span class="cap">4 saisons sur 10</span></div>
+            <div><span>la pompe A n'a pas cassé</span><b>P<sub><span class="ov">A</span></sub>(B)</b><div class="bar"><i style="width:20%"></i></div><span class="cap">9 saisons sur 90</span></div>
+          </div>
+          <p class="cap">Barres à l'échelle : une barre pleine correspondrait à une probabilité de 0,5.</p>
+          <details>
+            <summary>Correction</summary>
+            <p><span class="formule">P<sub>A</sub>(B) = 0,4</span> et <span class="formule">P<sub><span class="ov">A</span></sub>(B) = 0,1</span> : la pompe B a <b>quatre fois plus</b> de risques
+              de tomber en panne lorsque la pompe A est déjà tombée en panne. C'est cohérent avec l'énoncé : la casse de la pompe A pollue l'huile commune et fragilise la pompe B.</p>
+            <p>Remarque : on retrouve <span class="formule">P(B) = 0,1 × 0,4 + 0,9 × 0,1 = 0,04 + 0,09 = 0,13</span> en additionnant les deux chemins qui mènent à B.</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- 6. Inverser la condition -->
+      <div class="tabpanel stack" id="tab-inverser" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Fin de saison : la pompe B est en panne</h2><span class="pill">question 8</span></div>
+          <p class="qphrase">Le mécanicien constate que la pompe B est en panne. Quelle est la probabilité que la pompe A le soit aussi ?</p>
+          <div class="actions" id="drawActions">
+            <button type="button" class="btn primary" data-n="1">Tirer une saison où B est en panne</button>
+            <button type="button" class="btn" data-n="100">× 100</button>
+            <button type="button" class="btn" data-n="1000">× 1 000</button>
+            <button type="button" class="btn ghost" id="drawReset">Réinitialiser</button>
+          </div>
+          <p class="cap" id="drawTxt">On ne garde que les 13 saisons où la pompe B est tombée en panne : c'est le nouvel univers.</p>
+          <p class="cap">Quelle notation faut-il utiliser ?</p>
+          <div class="qopts" id="invOpts"></div>
+          <p class="msg" id="invMsg" hidden></p>
+          <div class="ask"><label for="q8">valeur arrondie à 10<sup>−3</sup> :</label><input id="q8" inputmode="decimal" autocomplete="off" data-a="0.308">
+            <button type="button" class="btn" data-check="q8">Vérifier</button><span class="fb" id="q8fb"></span></div>
+          <details>
+            <summary>Correction</summary>
+            <p>On sait que la pompe B est en panne : c'est B qui passe <b>en indice</b>.</p>
+            <div class="bigcalc"><span>P<sub>B</sub>(A) =</span><span class="frac"><span>P(A ∩ B)</span><span>P(B)</span></span><span>=</span><span class="frac"><span>0,04</span><span>0,13</span></span><span>≈ 0,308</span></div>
+            <p class="msg ok">Si la pompe B est en panne, il y a environ 31 % de risques que la pompe A le soit aussi. On vérifie une fois de plus que P<sub>B</sub>(A) ≠ P<sub>A</sub>(B) = 0,4.</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- 7. Bilan -->
+      <div class="tabpanel stack" id="tab-bilan" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Bilan du problème : quelle notation ?</h2><span class="pill" id="qScore">0 / 0</span></div>
+          <p class="cap">Les phrases viennent des quatre parties du problème. Choisir la bonne écriture : la valeur s'affiche ensuite.</p>
+          <div id="bilanList" class="stack"></div>
+          <div class="actions"><button type="button" class="btn ghost" id="bRestart">Recommencer</button></div>
+        </div>
+        <div class="boite">
+          <div class="boite-titre">À retenir</div>
+          <div class="boite-corps">
+            <p>Se demander : <b>« de quel ensemble de cas parle-t-on ? »</b> S'il s'agit de tous les cas, c'est une <b>intersection</b>.
+              S'il s'agit d'une partie seulement (les engins de TP, les flexibles défectueux, les saisons où la pompe A est en panne…),
+              cette partie est la <b>condition</b> : elle s'écrit en indice.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>Simulation — Lycée professionnel · Mathématiques BTS · Probabilités conditionnelles</footer>
+</div>
+
+<script>
+"use strict";
+{
+const $ = id => document.getElementById(id);
+const fr = (x, d = 2) => Number(x).toFixed(d).replace(".", ",");
+/* probabilité : au moins 2 décimales, au plus 3 (cases et totaux) */
+const fp = x => { let s = (Math.round(x * 1000) / 1000).toFixed(3); if (s.endsWith("0")) s = s.slice(0, -1); return s.replace(".", ","); };
+/* écriture courte (branches de l'arbre) : 0,4 ; 0,1 ; 0,04 */
+const fs = x => String(Math.round(x * 1000) / 1000).replace(".", ",");
+const frInt = x => Number(x).toLocaleString("fr-FR");
+const OV = s => `<span class="ov">${s}</span>`;
+const parse = s => { s = String(s).trim().replace(/\s/g, "").replace(",", "."); if (!s) return NaN; const pc = s.endsWith("%"); if (pc) s = s.slice(0, -1); const v = Number(s); return pc ? v / 100 : v; };
+const same = (a, b) => Math.abs(a - b) < 1e-9;
+
+/* ---------- Les 100 saisons ---------- */
+let seed = 20261208;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const S = [];
+[[true, true, 4], [true, false, 6], [false, true, 9], [false, false, 81]].forEach(([a, b, n]) => { for (let i = 0; i < n; i++) S.push({ a, b }); });
+for (let i = S.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [S[i], S[j]] = [S[j], S[i]]; }
+S.forEach((s, i) => { s.id = i + 1; });
+const isA = s => s.a, isB = s => s.b;
+const not = p => s => !p(s), and = (a, b) => s => a(s) && b(s), or = (a, b) => s => a(s) || b(s);
+const count = p => p ? S.filter(p).length : 100;
+
+const SEL = {
+  all:   { lab: "P(Ω)", t: () => true },
+  A:     { lab: "P(A)", t: isA },
+  nA:    { lab: `P(${OV("A")})`, t: not(isA) },
+  B:     { lab: "P(B)", t: isB },
+  nB:    { lab: `P(${OV("B")})`, t: not(isB) },
+  AB:    { lab: "P(A ∩ B)", t: and(isA, isB) },
+  AnB:   { lab: `P(A ∩ ${OV("B")})`, t: and(isA, not(isB)) },
+  nAB:   { lab: `P(${OV("A")} ∩ B)`, t: and(not(isA), isB) },
+  nAnB:  { lab: `P(${OV("A")} ∩ ${OV("B")})`, t: and(not(isA), not(isB)) },
+  AuB:   { lab: "P(A ∪ B)", t: or(isA, isB) },
+  nAunB: { lab: `P(${OV("A")} ∪ ${OV("B")})`, t: or(not(isA), not(isB)) },
+  "A>B":   { lab: "P<sub>A</sub>(B)", u: isA, t: isB },
+  "A>nB":  { lab: `P<sub>A</sub>(${OV("B")})`, u: isA, t: not(isB) },
+  "nA>B":  { lab: `P<sub>${OV("A")}</sub>(B)`, u: not(isA), t: isB },
+  "nA>nB": { lab: `P<sub>${OV("A")}</sub>(${OV("B")})`, u: not(isA), t: not(isB) },
+  "B>A":   { lab: "P<sub>B</sub>(A)", u: isB, t: isA }
+};
+function value(key) { const s = SEL[key]; const d = count(s.u), n = count(s.u ? and(s.u, s.t) : s.t); return { n, d, p: n / d }; }
+const calcHTML = key => { const s = SEL[key], v = value(key), r = Math.abs(v.p * 1000 - Math.round(v.p * 1000)) > 1e-9;
+  return `<span class="formule">${s.lab} = ${v.n} / ${v.d} ${r ? "≈" : "="} ${fp(v.p)}</span>`; };
+
+/* ---------- Les saisons : disposition ---------- */
+const wall = $("wall"), labels = $("labels");
+S.forEach(s => {
+  const el = document.createElement("div");
+  el.className = "card ps";
+  el.innerHTML = `<i class="${s.a ? "ka" : ""}">A</i><i class="${s.b ? "kb" : ""}">B</i>`;
+  el.style.setProperty("--d", (rnd() * 0.25).toFixed(3) + "s");
+  el.title = `Saison n° ${s.id} — pompe A ${s.a ? "en panne" : "OK"}, pompe B ${s.b ? "en panne" : "OK"}`;
+  s.el = el; wall.appendChild(el);
+});
+const COLSK = [{ lab: "A", t: isA }, { lab: OV("A"), t: not(isA) }];
+const ROWSK = [{ lab: "B", t: isB }, { lab: OV("B"), t: not(isB) }];
+
+function layoutMixed(W) {
+  const cols = 10, s = Math.min(44, Math.floor(W / cols)), off = (W - cols * s) / 2, pos = {};
+  S.forEach((f, i) => { pos[f.id] = [off + (i % cols) * s, Math.floor(i / cols) * s]; });
+  return { pos, s, H: Math.ceil(100 / cols) * s, html: "" };
+}
+function layoutGrid(W, cols, rows, fmt) {
+  const narrow = W < 520, lw = narrow ? 44 : 60, hh = 42, pad = 7;
+  const cw = (W - lw) / cols.length, per = narrow ? 6 : 9;
+  const s = Math.max(12, Math.min(32, Math.floor((cw - 2 * pad) / per)));
+  const pos = {}; let html = "", y = hh;
+  cols.forEach((c, j) => {
+    html += `<div class="lb ch" style="left:${lw + j * cw}px;top:0;width:${cw}px;height:${hh}px"><span class="big">${c.lab}</span><small>${fmt(count(c.t))}</small></div>`;
+  });
+  rows.forEach(r => {
+    const groups = cols.map(c => S.filter(f => c.t(f) && r.t(f)));
+    const lines = Math.max(1, ...groups.map(g => Math.ceil(g.length / per)));
+    const rh = lines * s + 2 * pad + 16;
+    html += `<div class="lb" style="left:0;top:${y}px;width:${lw}px;height:${rh}px"><span class="big">${r.lab}</span><small>${fmt(count(r.t)).replace(" · ", "<br>")}</small></div>`;
+    groups.forEach((g, j) => {
+      const x0 = lw + j * cw;
+      html += `<div class="cell" style="left:${x0}px;top:${y}px;width:${cw + 1}px;height:${rh + 1}px"></div>`;
+      g.forEach((f, i) => { pos[f.id] = [x0 + pad + (i % per) * s, y + pad + Math.floor(i / per) * s]; });
+      html += `<div class="cnt" style="left:${x0}px;top:${y + rh - 19}px;width:${cw - 7}px">${fmt(g.length)}</div>`;
+    });
+    y += rh;
+  });
+  return { pos, s, H: y + 1, html };
+}
+const st = { sorted: false, hl: {} };
+let lastW = 0, lastKey = "";
+function render() {
+  const W = wall.clientWidth; if (!W) return; lastW = W;
+  const L = st.sorted ? layoutGrid(W, COLSK, ROWSK, n => `${n} · ${fp(n / 100)}`) : layoutMixed(W);
+  const key = String(st.sorted);
+  labels.classList.toggle("still", key === lastKey); lastKey = key;
+  wall.style.height = L.H + "px";
+  labels.innerHTML = L.html;
+  const c = L.s - 4, fsz = Math.round(L.s * 0.32) + "px";
+  S.forEach(f => {
+    const [x, y] = L.pos[f.id];
+    f.el.style.width = f.el.style.height = c + "px";
+    f.el.style.fontSize = fsz;
+    f.el.classList.toggle("tiny", L.s < 18);
+    f.el.style.transform = `translate(${x}px, ${y}px)`;
+  });
+}
+function setSorted(v) {
+  st.sorted = v;
+  document.querySelectorAll("#sortSeg button").forEach(x => x.setAttribute("aria-pressed", (x.dataset.v === "1") === v));
+  render();
+}
+document.querySelectorAll("#sortSeg button").forEach(b => b.addEventListener("click", () => setSorted(b.dataset.v === "1")));
+function highlight(o = {}) {
+  st.hl = o;
+  S.forEach(f => {
+    const inU = !o.u || o.u(f), inT = !!o.t && inU && o.t(f);
+    f.el.classList.toggle("out", !inU);
+    f.el.classList.toggle("soft", inU && !!o.t && !inT);
+    f.el.classList.toggle("tgt", inT);
+    f.el.classList.toggle("pick", o.pick === f.id);
+  });
+  $("wallPill").textContent = o.u ? `univers réduit : ${count(o.u)} saisons` : "100 saisons";
+  $("hlNote").innerHTML = o.note || "";
+}
+const selHighlight = (key, extra = "") => { const s = SEL[key]; highlight({ u: s.u, t: key === "all" ? null : s.t, note: calcHTML(key) + extra }); };
+new ResizeObserver(() => { if (Math.abs(wall.clientWidth - lastW) > 1) render(); }).observe(wall);
+
+/* Saisie + vérification d'une réponse numérique */
+function checkInput(inp, fb) {
+  const v = parse(inp.value), a = +inp.dataset.a;
+  inp.classList.remove("ok", "ko");
+  if (isNaN(v)) { fb.textContent = "Saisissez un nombre décimal (exemple : 0,25)."; fb.className = "fb"; return false; }
+  const ok = same(v, a);
+  inp.classList.add(ok ? "ok" : "ko");
+  let msg = ok ? "Exact !" : (v > 1 ? "Une probabilité est comprise entre 0 et 1." : "Ce n'est pas la bonne valeur.");
+  if (!ok && inp.id === "q8" && Math.abs(v - 4 / 13) < 0.01) msg = "Presque : arrondir à 10⁻³, c'est garder trois décimales.";
+  if (!ok && inp.id === "q8" && same(v, 0.4)) msg = "0,4 correspond à « B sachant A » : ici, c'est B que l'on sait réalisé.";
+  fb.textContent = msg; fb.className = "fb " + (ok ? "good" : "bad");
+  return ok;
+}
+
+/* ---------- Onglets ---------- */
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const enter = {};
+function showTab(name) {
+  tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
+  document.querySelectorAll(".tabpanel").forEach(p => { p.hidden = p.id !== "tab-" + name; });
+  if (history.replaceState) history.replaceState(null, "", "#" + name);
+  enter[name]();
+}
+tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+/* Questions à choix de notation (réutilisées en question 1, 8 et dans le bilan) */
+function choiceBlock(box, opts, good, onAnswer) {
+  box.innerHTML = [...opts].sort(() => Math.random() - 0.5).map(o => `<button type="button" data-k="${o.k}">${o.lab}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const ok = b.dataset.k === good;
+    box.querySelectorAll("button").forEach(x => { x.disabled = true; if (x.dataset.k === good) x.classList.add("good"); });
+    if (!ok) b.classList.add("wrong");
+    onAnswer(ok);
+  }));
+}
+const optOf = keys => keys.map(k => ({ k, lab: SEL[k].lab }));
+
+/* ===== 1. Traduire les données ===== */
+const TR = [
+  { txt: "Sur une saison, la probabilité que la pompe A tombe en panne est 0,10.", a: "A", why: "Aucune condition : P(A) = 0,10." },
+  { txt: "La probabilité que la pompe B tombe en panne est 0,13.", a: "B", why: "Aucune condition : P(B) = 0,13." },
+  { txt: "La probabilité que la pompe B tombe en panne sachant que la pompe A est tombée en panne est 0,4.", a: "A>B",
+    why: "« sachant que la pompe A… » : A est la condition, elle s'écrit en indice. P<sub>A</sub>(B) = 0,4." }
+];
+const TROPTS = optOf(["A", "B", "AB", "A>B", "B>A", "nA"]);
+const trDone = {};
+function trBuild() {
+  $("trList").innerHTML = TR.map((q, i) => `<div class="tr"><p class="qphrase">« ${q.txt} »</p><div class="qopts" data-i="${i}"></div><p class="msg" hidden></p></div>`).join("");
+  $("trList").querySelectorAll(".qopts").forEach(box => {
+    const i = +box.dataset.i, q = TR[i];
+    choiceBlock(box, TROPTS, q.a, ok => {
+      const m = box.nextElementSibling; m.hidden = false; m.className = "msg " + (ok ? "ok" : "ko");
+      m.innerHTML = (ok ? "Exact ! " : "Non. ") + q.why;
+      trDone[i] = ok; selHighlight(q.a);
+      if (Object.keys(trDone).length === TR.length) {
+        const s = Object.values(trDone).filter(Boolean).length, tm = $("trMsg");
+        tm.hidden = false; tm.className = "msg " + (s === 3 ? "ok" : ""); tm.innerHTML = `${s} bonne(s) réponse(s) sur 3. Données : P(A) = 0,10 ; P(B) = 0,13 ; P<sub>A</sub>(B) = 0,4.`;
+      }
+    });
+  });
+}
+$("trClear").addEventListener("click", () => { for (const k in trDone) delete trDone[k]; $("trMsg").hidden = true; trBuild(); highlight({}); });
+const PHRASE = "La probabilité que la pompe B tombe en panne sachant que la pompe A est tombée en panne est 0,4.";
+$("words").innerHTML = PHRASE.split(" ").map((w, i) => `<span class="w" data-i="${i}">${w}</span>`).join(" ");
+$("words").querySelectorAll(".w").forEach(w => w.addEventListener("click", () => {
+  const ok = [9, 10].includes(+w.dataset.i), m = $("wordMsg");
+  $("words").querySelectorAll(".w").forEach(x => x.classList.remove("good", "wrong"));
+  if (ok) $("words").querySelectorAll(".w").forEach(x => { if ([9, 10].includes(+x.dataset.i)) x.classList.add("good"); });
+  else w.classList.add("wrong");
+  m.hidden = false; m.className = "msg " + (ok ? "ok" : "ko");
+  m.innerHTML = ok ? "Exact : « sachant que » annonce une probabilité conditionnelle. On ne regarde plus que les 10 saisons où la pompe A est tombée en panne : parmi elles, 4 voient aussi casser la pompe B."
+                   : "Non : cherchez l'expression qui indique ce que l'on sait déjà.";
+  if (ok) selHighlight("A>B");
+}));
+enter.donnees = () => highlight({});
+
+/* ===== Arbres (questions 2 et 7) ===== */
+const LEAF = { "A>B": ["AB", "A"], "A>nB": ["AnB", "A"], "nA>B": ["nAB", "nA"], "nA>nB": ["nAnB", "nA"] };
+const LINK = {
+  A: ["A"], nA: ["nA"], "A>B": ["A>B"], "A>nB": ["A>nB"], "nA>B": ["nA>B"], "nA>nB": ["nA>nB"],
+  AB: ["A", "A>B", "leaf-AB"], AnB: ["A", "A>nB", "leaf-AnB"], nAB: ["nA", "nA>B", "leaf-nAB"], nAnB: ["nA", "nA>nB", "leaf-nAnB"]
+};
+const trees = { tree1: { full: false, hide: "t1Hide", sel: null }, tree2: { full: true, hide: "t2Hide", sel: null } };
+function buildTree(id) {
+  const T = trees[id], svg = $(id), hide = $(T.hide).checked;
+  const unknown = k => !T.full && k.startsWith("nA>");
+  const val = k => unknown(k) ? "?" : hide ? "…" : fs(value(k).p);
+  const N = (x, y) => ({ x, y });
+  const root = N(16, 130), nA1 = N(150, 68), nA2 = N(150, 192);
+  const lv2 = { "A>B": N(290, 32), "A>nB": N(290, 104), "nA>B": N(290, 156), "nA>nB": N(290, 228) };
+  let h = "";
+  const branch = (key, a, b, ev, isOv) => {
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 2;
+    h += `<g class="br${unknown(key) ? " unk" : ""}" data-sel="${key}"><path d="M${a.x} ${a.y} L${b.x - 14} ${b.y}"/>` +
+      `<rect x="${mx - 26}" y="${my - 11}" width="52" height="20" rx="5"/><text class="v" x="${mx}" y="${my + 4}" text-anchor="middle">${val(key)}</text></g>` +
+      `<text class="ev" x="${b.x - 4}" y="${b.y + 5}"${isOv ? ' text-decoration="overline"' : ""}>${ev}</text>`;
+  };
+  h += `<circle cx="${root.x}" cy="${root.y}" r="4" fill="var(--peg)"/>`;
+  branch("A", root, nA1, "A", false); branch("nA", root, nA2, "A", true);
+  const from = { "A>B": nA1, "A>nB": nA1, "nA>B": nA2, "nA>nB": nA2 };
+  for (const k in lv2) branch(k, { x: from[k].x + 14, y: from[k].y }, lv2[k], "B", k.endsWith("nB"));
+  for (const k in LEAF) {
+    const L = lv2[k], [key, first] = LEAF[k];
+    const t1 = first === "nA" ? '<tspan text-decoration="overline">A</tspan>' : "A";
+    const t2 = k.endsWith("nB") ? '<tspan text-decoration="overline">B</tspan>' : "B";
+    const prod = unknown(k) ? "?" : hide ? "…" : `${fs(value(first).p)} × ${fs(value(k).p)} = ${fs(value(key).p)}`;
+    h += `<g class="leaf" data-sel="leaf-${key}"><rect x="${L.x + 16}" y="${L.y - 14}" width="262" height="26" rx="6"/>` +
+      `<text x="${L.x + 24}" y="${L.y + 4}">P(${t1} ∩ ${t2}) = ${prod}</text></g>`;
+  }
+  svg.innerHTML = h;
+  svg.querySelectorAll("[data-sel]").forEach(g => g.addEventListener("click", () => tChoose(id, g.dataset.sel.replace("leaf-", ""))));
+  tMark(id);
+}
+function tMark(id) {
+  const on = trees[id].sel ? LINK[trees[id].sel] : [];
+  $(id).querySelectorAll("[data-sel]").forEach(e => e.classList.toggle("on", on.includes(e.dataset.sel)));
+}
+function tChoose(id, key) {
+  const T = trees[id];
+  T.sel = T.sel === key ? null : key; tMark(id);
+  const m = $("pathMsg");
+  if (!T.sel) { highlight({}); if (id === "tree2") m.hidden = true; return; }
+  selHighlight(key, SEL[key].u ? ` <span class="cap">— univers réduit aux saisons du nœud de départ.</span>` : "");
+  const leaf = Object.keys(LEAF).find(k => LEAF[k][0] === key);
+  if (id === "tree2") {
+    if (leaf) { const [, first] = LEAF[leaf]; m.hidden = false; m.className = "msg";
+      m.innerHTML = `Chemin : <span class="formule">${SEL[key].lab} = ${SEL[first].lab} × ${SEL[leaf].lab} = ${fs(value(first).p)} × ${fs(value(leaf).p)} = ${fs(value(key).p)}</span> : c'est la case du tableau de Karnaugh.`; }
+    else m.hidden = true;
+  }
+}
+$("t1Hide").addEventListener("change", () => buildTree("tree1"));
+$("t2Hide").addEventListener("change", () => buildTree("tree2"));
+enter.arbre = () => { buildTree("tree1"); const k = trees.tree1.sel; if (k) selHighlight(k); else highlight({}); };
+
+/* ===== 3. Tableau de Karnaugh ===== */
+const KROWS = [["B", "AB", "nAB", "B"], [OV("B"), "AnB", "nAnB", "nB"], ["Total", "A", "nA", "all"]];
+const kBody = document.querySelector("#kTable tbody");
+kBody.innerHTML = KROWS.map((r, i) => `<tr${i === 2 ? ' class="tot"' : ""}><th>${r[0]}</th>` +
+  [1, 2, 3].map(j => { const k = r[j], v = value(k).p;
+    return `<td><input inputmode="decimal" autocomplete="off" data-k="${k}" data-a="${v}" aria-label="${SEL[k].lab.replace(/<[^>]+>/g, "")}"${k === "all" ? ' value="1" readonly' : ""}></td>`; }).join("") + "</tr>").join("");
+const kInputs = [...kBody.querySelectorAll("input:not([readonly])")];
+kInputs.forEach(inp => {
+  inp.addEventListener("input", () => inp.classList.remove("ok", "ko"));
+  inp.addEventListener("focus", () => selHighlight(inp.dataset.k));
+});
+$("kCheck").addEventListener("click", () => {
+  let ok = 0, filled = 0, pct = false;
+  kInputs.forEach(inp => {
+    if (inp.value.trim() === "") { inp.classList.remove("ok", "ko"); return; }
+    filled++; const v = parse(inp.value); if (v > 1) pct = true;
+    const good = same(v, +inp.dataset.a);
+    inp.classList.toggle("ok", good); inp.classList.toggle("ko", !good); if (good) ok++;
+  });
+  const m = $("kMsg"); m.hidden = false;
+  if (ok === kInputs.length) { m.className = "msg ok"; m.textContent = "Bravo, le tableau est juste ! Contrôle : 0,06 + 0,81 = 0,87. Les saisons se rangent dans le tableau."; setSorted(true); }
+  else { m.className = "msg" + (filled ? " ko" : ""); m.textContent = `${ok} case(s) juste(s) sur ${kInputs.length}.` + (pct ? " Attention : on écrit des probabilités (0,10 et non 10)." : "") + (filled < kInputs.length ? " Il reste des cases vides." : " Corrigez les cases en rouge."); }
+});
+const KSTEPS = [
+  ["A", "Donnée.", "P(A) = 0,10"],
+  ["B", "Donnée.", "P(B) = 0,13"],
+  ["AB", "Question 3 (chemin A puis B).", "P(A ∩ B) = 0,10 × 0,4 = 0,04"],
+  ["nA", "Ligne « Total ».", "P(Ā) = 1 − 0,10 = 0,90"],
+  ["nAB", "Ligne B.", "P(Ā ∩ B) = 0,13 − 0,04 = 0,09"],
+  ["AnB", "Colonne A.", "P(A ∩ B̄) = 0,10 − 0,04 = 0,06"],
+  ["nB", "Colonne « Total ».", "P(B̄) = 1 − 0,13 = 0,87"],
+  ["nAnB", "Colonne Ā.", "P(Ā ∩ B̄) = 0,90 − 0,09 = 0,81"],
+  [null, "Contrôle sur la ligne B̄.", "0,06 + 0,81 = 0,87 ✓"]
+];
+let kStepN = 0;
+function kShowSteps() {
+  $("kSteps").innerHTML = KSTEPS.slice(0, kStepN).map(s => `<li>${s[1]} <span class="formule">${s[2]}</span></li>`).join("");
+  KSTEPS.slice(0, kStepN).forEach(s => { if (!s[0]) return; const inp = kBody.querySelector(`[data-k="${s[0]}"]`); inp.value = fp(+inp.dataset.a); inp.classList.add("ok"); inp.classList.remove("ko"); });
+  const last = KSTEPS[kStepN - 1]; if (last && last[0]) selHighlight(last[0]);
+  $("kStep").textContent = kStepN >= KSTEPS.length ? "Correction terminée" : (kStepN ? "Étape suivante" : "Correction pas à pas");
+  $("kStep").disabled = kStepN >= KSTEPS.length;
+}
+$("kStep").addEventListener("click", () => { kStepN = Math.min(KSTEPS.length, kStepN + 1); $("kMsg").hidden = true; kShowSteps(); });
+$("kSol").addEventListener("click", () => { kStepN = KSTEPS.length; $("kMsg").hidden = true; kShowSteps(); setSorted(true); highlight({}); });
+$("kClear").addEventListener("click", () => { kStepN = 0; kInputs.forEach(inp => { inp.value = ""; inp.classList.remove("ok", "ko"); }); $("kMsg").hidden = true; kShowSteps(); highlight({}); });
+enter.karnaugh = () => highlight({});
+
+/* ===== 4. Les deux fonctionnent ===== */
+document.querySelectorAll("#tab-fonctionnent .lec").forEach(d => {
+  const show = () => { document.querySelectorAll("#tab-fonctionnent .lec").forEach(x => x.classList.toggle("on", x === d)); selHighlight(d.dataset.k); };
+  d.querySelector(".qphrase").addEventListener("click", show);
+  d.querySelector("input").addEventListener("focus", show);
+});
+let trap = null;
+document.querySelectorAll("#trapSeg button").forEach(b => b.addEventListener("click", () => {
+  trap = trap === b.dataset.k ? null : b.dataset.k;
+  document.querySelectorAll("#trapSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === trap));
+  if (trap) selHighlight(trap); else highlight({});
+}));
+enter.fonctionnent = () => { setSorted(true); highlight({}); };
+
+/* ===== 5. Retour à l'arbre ===== */
+let pol = null;
+document.querySelectorAll("#polSeg button").forEach(b => b.addEventListener("click", () => {
+  pol = pol === b.dataset.k ? null : b.dataset.k;
+  document.querySelectorAll("#polSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === pol));
+  if (pol) selHighlight(pol, ` <span class="cap">— univers réduit.</span>`); else highlight({});
+}));
+enter.retour = () => { buildTree("tree2"); setSorted(true); const k = trees.tree2.sel; if (k) selHighlight(k); else highlight({}); };
+
+/* ===== 6. Inverser la condition ===== */
+const drw = { n: 0, k: 0 }, poolB = S.filter(isB);
+document.querySelectorAll("#drawActions [data-n]").forEach(b => b.addEventListener("click", () => {
+  let f;
+  for (let i = 0; i < +b.dataset.n; i++) { f = poolB[Math.floor(Math.random() * poolB.length)]; drw.n++; if (f.a) drw.k++; }
+  highlight({ u: isB, t: isA, pick: f.id, note: `Saison n° ${f.id} : pompe B en panne, pompe A <b>${f.a ? "en panne aussi" : "en état de marche"}</b>.` });
+  $("drawTxt").innerHTML = `Saisons tirées : ${frInt(drw.n)} — pompe A aussi en panne : ${frInt(drw.k)} — fréquence : <b>${fr(drw.k / drw.n, 3)}</b>. La fréquence se rapproche de 4 / 13.`;
+}));
+$("drawReset").addEventListener("click", () => { drw.n = drw.k = 0; $("drawTxt").textContent = "On ne garde que les 13 saisons où la pompe B est tombée en panne : c'est le nouvel univers."; highlight({ u: isB }); });
+function invBuild() {
+  $("invMsg").hidden = true;
+  choiceBlock($("invOpts"), optOf(["B>A", "A>B", "AB", "B"]), "B>A", ok => {
+    const m = $("invMsg"); m.hidden = false; m.className = "msg " + (ok ? "ok" : "ko");
+    m.innerHTML = ok ? "Exact : on sait que B est réalisé, B passe en indice. P<sub>B</sub>(A) = P(A ∩ B) / P(B)."
+                     : "Non : on <b>sait</b> que la pompe B est en panne, c'est donc B la condition, en indice : P<sub>B</sub>(A).";
+    selHighlight("B>A");
+  });
+}
+enter.inverser = () => { setSorted(true); highlight({ u: isB }); };
+
+/* ===== 7. Bilan ===== */
+const BIL = [
+  { txt: "18 % des interventions concernent à la fois un engin de TP et une panne hydraulique.", o: ["P(T ∩ H)", "P<sub>T</sub>(H)", "P<sub>H</sub>(T)"], a: 0, v: "0,18" },
+  { txt: "45 % des interventions sur des engins de TP sont dues à une panne hydraulique.", o: ["P(T ∩ H)", "P<sub>T</sub>(H)", "P<sub>H</sub>(T)"], a: 1, v: "0,45" },
+  { txt: "3 % des flexibles du magasin sont adaptables et défectueux.", o: [`P(${OV("C")} ∩ D)`, `P<sub>${OV("C")}</sub>(D)`, `P<sub>D</sub>(${OV("C")})`], a: 0, v: "0,03" },
+  { txt: "Les trois quarts des flexibles défectueux sont des adaptables.", o: [`P(${OV("C")} ∩ D)`, `P<sub>${OV("C")}</sub>(D)`, `P<sub>D</sub>(${OV("C")})`], a: 2, v: "0,75" },
+  { txt: "Quand la pompe A est en panne, la pompe B l'est aussi quatre fois sur dix.", o: ["P(A ∩ B)", "P<sub>A</sub>(B)", "P<sub>B</sub>(A)"], a: 1, v: "0,4" },
+  { txt: "Si le voyant est resté éteint au troisième essai, il y a une chance sur quatre qu'il se soit allumé aux deux premiers.", o: ["P(J ∩ G)", "P<sub>J</sub>(G)", "P<sub>G</sub>(J)"], a: 1, v: "1/4", note: "(partie A : J « éteint au 3e essai », G « allumé aux deux premiers »)" }
+];
+const bz = { ok: 0, done: 0 };
+function bilanBuild() {
+  bz.ok = bz.done = 0; $("qScore").textContent = "0 / 0";
+  $("bilanList").innerHTML = BIL.map((q, i) => `<div class="lec"><p class="qphrase">${i + 1}. ${q.txt}${q.note ? ` <span class="cap">${q.note}</span>` : ""}</p><div class="qopts" data-i="${i}"></div><p class="msg" hidden></p></div>`).join("");
+  $("bilanList").querySelectorAll(".qopts").forEach(box => {
+    const q = BIL[+box.dataset.i];
+    choiceBlock(box, q.o.map((lab, k) => ({ k: String(k), lab })), String(q.a), ok => {
+      bz.done++; if (ok) bz.ok++; $("qScore").textContent = `${bz.ok} / ${bz.done}`;
+      const m = box.nextElementSibling; m.hidden = false; m.className = "msg " + (ok ? "ok" : "ko");
+      m.innerHTML = `${ok ? "Exact" : "Non"} : ${q.o[q.a]} = ${q.v}. ` + (q.o[q.a].includes("∩") ? "On parle de tous les cas : intersection." : "On parle d'une partie seulement : c'est la condition, en indice.");
+    });
+  });
+}
+$("bRestart").addEventListener("click", bilanBuild);
+enter.bilan = () => highlight({});
+
+/* Boutons « Vérifier » des réponses isolées */
+document.querySelectorAll("[data-check]").forEach(b => b.addEventListener("click", () => {
+  const id = b.dataset.check, inp = $(id), ok = checkInput(inp, $(id + "fb"));
+  if (inp.dataset.sel) selHighlight(inp.dataset.sel);
+  if (ok && (id === "q2a" || id === "q2b") && $("t1Hide").checked && $("q2a").classList.contains("ok") && $("q2b").classList.contains("ok")) { $("t1Hide").checked = false; buildTree("tree1"); }
+  if (ok && id === "q7" && $("t2Hide").checked) { $("t2Hide").checked = false; buildTree("tree2"); }
+}));
+document.querySelectorAll(".ask input").forEach(inp => inp.addEventListener("keydown", e => { if (e.key === "Enter") document.querySelector(`[data-check="${inp.id}"]`).click(); }));
+
+/* ---------- Démarrage ---------- */
+trBuild(); kShowSteps(); invBuild(); bilanBuild();
+function fromHash() { const h = location.hash.slice(1); showTab(tabs.some(t => t.dataset.tab === h) ? h : "donnees"); }
+window.addEventListener("hashchange", fromHash);
+render();
+fromHash();
+}
+</script>
+</body>
+</html>
