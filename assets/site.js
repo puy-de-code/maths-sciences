@@ -7,6 +7,22 @@
     { cle: "document", titre: "Documents", un: "document", plusieurs: "documents" }
   ];
   const RUBRIQUES = ["maths", "sciences", "simulations"];
+  /* Sections par niveau, dans l'ordre d'affichage. Une section n'apparaît que si elle a au moins un élément. */
+  const SECTIONS = [
+    { cle: "3pm", titre: "3e prépa-métiers" },
+    { cle: "cap", titre: "CAP" },
+    { cle: "bacpro", titre: "Bac Pro" },
+    { cle: "bts", titre: "BTS" }
+  ];
+  /* Section d'un élément : champ « section » s'il est donné, sinon déduite du niveau */
+  const sectionDe = (e) => {
+    if (e.section) return e.section;
+    const n = String(e.niveau || "");
+    if (/BTS/i.test(n)) return "bts";
+    if (/CAP/.test(n)) return "cap";
+    if (/3e|3PM|prépa/i.test(n)) return "3pm";
+    return "bacpro";
+  };
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -19,10 +35,15 @@
     '<circle cx="39" cy="26" r="3.5" fill="#284678"/><circle cx="50" cy="18" r="3.5" fill="#284678"/></svg>';
 
   function compter(elements) {
-    return TYPES.map((t) => {
+    const parSection = SECTIONS.map((s) => {
+      const n = elements.filter((e) => sectionDe(e) === s.cle).length;
+      return n ? `<span class="puce o">${esc(s.titre)} : ${n}</span>` : "";
+    }).join("");
+    const parType = TYPES.map((t) => {
       const n = elements.filter((e) => e.type === t.cle).length;
       return n ? `<span class="puce">${n} ${n > 1 ? t.plusieurs : t.un}</span>` : "";
     }).join("");
+    return parSection + parType;
   }
 
   /* Page d'accueil */
@@ -49,26 +70,39 @@
   window.afficherRubrique = function (cle) {
     const r = window.CATALOGUE[cle];
     const zone = document.getElementById("content");
-    /* Une seule liste pour la rubrique ; chaque ligne indique son type (Quiz, Cours…) */
+    /* Une liste par section (Bac Pro, BTS…) ; chaque ligne indique son type (Quiz, Cours…) */
     const ordre = (e) => TYPES.findIndex((t) => t.cle === e.type);
     const libelle = (e) => { const t = TYPES.find((x) => x.cle === e.type); return t ? t.un.charAt(0).toUpperCase() + t.un.slice(1) : ""; };
-    const els = r.elements.slice().sort((a, b) => ordre(a) - ordre(b));
     const contenu = (e) => `
           <div class="ico" aria-hidden="true">${e.icone || ""}</div>
           <div class="txt"><span class="type type-${esc(e.type)}">${libelle(e)}</span><h3>${esc(e.titre)}</h3><p>${esc(e.desc)}</p></div>
           <div class="niv">${esc(e.niveau)}</div>`;
     /* Si l'élément a une fiche PDF, elle s'affiche sur la même ligne (bouton à droite) */
-    const lignes = els.map((e) => e.fiche ? `
+    const ligne = (e) => e.fiche ? `
         <div class="item avec-fiche">
           <a class="item-lien" href="${esc(e.fichier)}">${contenu(e)}
           </a>
           <a class="fiche" href="${esc(e.fiche)}" target="_blank" rel="noopener" title="Fiche élève (PDF) : ${esc(e.titre)}"><span aria-hidden="true">📄</span> Fiche PDF</a>
         </div>` : `
         <a class="item" href="${esc(e.fichier)}">${contenu(e)}
-        </a>`).join("");
-    zone.innerHTML = els.length
-      ? `<div class="liste">${lignes}</div>`
+        </a>`;
+    const sections = SECTIONS.map((s) => ({
+      ...s,
+      els: r.elements.filter((e) => sectionDe(e) === s.cle).sort((a, b) => ordre(a) - ordre(b))
+    })).filter((s) => s.els.length);
+    const sommaire = sections.length > 1
+      ? `<nav class="sommaire" aria-label="Sections">${sections.map((s) =>
+          `<a href="#${s.cle}">${esc(s.titre)} <span class="compte">${s.els.length}</span></a>`).join("")}</nav>`
+      : "";
+    zone.innerHTML = sections.length
+      ? sommaire + sections.map((s) => `
+      <section class="section" id="${s.cle}">
+        <h2>${esc(s.titre)} <span class="compte">${s.els.length} ${s.els.length > 1 ? "contenus" : "contenu"}</span></h2>
+        <div class="liste">${s.els.map(ligne).join("")}</div>
+      </section>`).join("")
       : `<div class="vide">Aucun contenu disponible pour le moment.</div>`;
+    /* Arrivée directe sur une section (ex. maths/index.html#bts) */
+    if (location.hash) { const cible = document.getElementById(location.hash.slice(1)); if (cible) cible.scrollIntoView(); }
     const picto = document.getElementById("picto");
     if (picto) picto.innerHTML = PICTO_SIMU;
     const pied = document.getElementById("citation");

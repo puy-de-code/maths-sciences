@@ -8,12 +8,18 @@
        titre : le titre affiché
        desc  : une courte description
        niveau: "1re Bac Pro", "BTS"…
+               → la section de la page (Bac Pro ou BTS) se déduit du niveau :
+                 « BTS » dans le niveau → section BTS, « CAP » → CAP,
+                 « 3e » / « prépa » → 3e prépa-métiers, sinon → Bac Pro.
+       section : (facultatif) pour forcer la section : "bacpro", "bts", "cap" ou "3pm"
        icone : un emoji
        fichier : le nom du fichier (sans le nom du dossier)
        fiche : (facultatif) le PDF qui accompagne l'élément — un bouton « Fiche PDF »
                s'affiche alors sur la même ligne
 
-  Les sections (Cours, Quiz, Simulations, Documents) n'apparaissent que si elles contiennent au moins un élément.
+  Chaque page est découpée en sections Bac Pro et BTS (et CAP, 3e prépa-métiers si besoin) ;
+  une section n'apparaît que si elle contient au moins un élément. Dans une section, les lignes
+  sont rangées par type (Cours, Quiz, Simulation, Document) et chaque ligne affiche son type.
 */
 window.CATALOGUE = {
   maths: {
