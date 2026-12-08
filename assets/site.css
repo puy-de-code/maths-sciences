@@ -81,6 +81,20 @@ body {
 }
 .section > h2 .compte { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 
+/* Sommaire des sections (Bac Pro, BTS…) en haut d'une page matière */
+.sommaire { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.sommaire a {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  font-weight: 700; font-size: 0.95rem; color: var(--orange-text);
+  background: var(--orange-soft); border: 1px solid var(--orange); border-radius: 999px; padding: 4px 14px;
+}
+.sommaire a:hover { background: var(--orange); color: var(--band-ink); }
+.sommaire a:hover .compte { color: var(--band-ink); }
+.sommaire .compte { font-size: 0.8rem; color: var(--muted); }
+.sommaire a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.section { scroll-margin-top: 12px; }
+.section > h2 { padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+
 /* Encadré à bandeau (tcolorbox) */
 .boite {
   display: block; text-decoration: none; color: var(--ink);
