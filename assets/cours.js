@@ -15,8 +15,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const slugDe = (t) => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
-  const memEmail = { lire() { try { return localStorage.getItem("cours-email") || ""; } catch { return ""; } },
-                     ecrire(v) { try { localStorage.setItem("cours-email", v); } catch {} } };
+  /* Compte unique du professeur : seul le mot de passe est demandé */
+  const COMPTE = "prof-cours@maths-sciences.example";
 
   async function sessionActive() {
     const { data } = await sb.auth.getSession();
@@ -29,22 +29,21 @@
       <form class="connexion" novalidate>
         <div class="boite-titre">🔒 Accès réservé</div>
         <div class="connexion-corps">
-          <label>Adresse e-mail<input type="email" name="email" autocomplete="username" required value="${esc(memEmail.lire())}"></label>
-          <label>Mot de passe<input type="password" name="mdp" autocomplete="current-password" required></label>
+          <input type="hidden" name="email" autocomplete="username" value="${esc(COMPTE)}">
+          <label>Mot de passe<input type="password" name="mdp" autocomplete="current-password" inputmode="numeric" required></label>
           <button type="submit" class="bouton">Se connecter</button>
           <p class="erreur" role="alert"></p>
         </div>
       </form>`;
     const f = zone.querySelector("form"), err = f.querySelector(".erreur"), btn = f.querySelector("button");
-    (memEmail.lire() ? f.mdp : f.email).focus();
+    f.mdp.focus();
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       err.textContent = "";
       btn.disabled = true; btn.textContent = "Connexion…";
-      const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.mdp.value });
+      const { error } = await sb.auth.signInWithPassword({ email: COMPTE, password: f.mdp.value });
       btn.disabled = false; btn.textContent = "Se connecter";
-      if (error) { err.textContent = /invalid/i.test(error.message) ? "E-mail ou mot de passe incorrect." : "Connexion impossible : " + error.message; return; }
-      memEmail.ecrire(f.email.value.trim());
+      if (error) { err.textContent = /invalid/i.test(error.message) ? "Mot de passe incorrect." : "Connexion impossible : " + error.message; f.mdp.select(); return; }
       suite();
     });
   }
@@ -64,7 +63,7 @@
       .select("slug,titre,description,niveau,icone,maj_le").order("ordre").order("titre");
     const barre = `
       <div class="barre-compte">
-        <span>Connecté : <b>${esc(s.user.email)}</b></span>
+        <span>🔓 Connecté</span>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
       </div>`;
     if (error) {
