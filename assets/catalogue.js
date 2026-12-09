@@ -63,5 +63,16 @@ window.CATALOGUE = {
       { type: "simulation", titre: "Pression et force pressante", desc: "Masses et mousse : découvrir p = F/S ; vérin hydraulique : F = p × S", niveau: "1re Bac Pro", icone: "🧽", fichier: "simulation-pression.html" },
       { type: "simulation", titre: "Loi de Boyle-Mariotte", desc: "Seringue ou vérin : relever p et V, tracer p en fonction de 1/V", niveau: "1re Bac Pro", icone: "💉", fichier: "simulation-boyle-mariotte.html" }
     ]
+  },
+
+  /* Rubrique à accès réservé : les cours ne sont PAS listés ici (ce fichier est public).
+     Ils sont rangés dans Supabase (table cours_pages) et s'affichent après connexion sur cours/index.html. */
+  cours: {
+    nom: "Cours",
+    logo: null,
+    protege: true,
+    resume: "Cours et corrections guidées à projeter en classe",
+    citation: "Enseigner, c'est apprendre deux fois · Joseph Joubert",
+    elements: []
   }
 };

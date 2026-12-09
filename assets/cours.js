@@ -1,0 +1,166 @@
+/*
+  Partie « Cours » — accès réservé.
+  Le contenu des cours n'est PAS dans ce dépôt (public) : il est rangé dans la base Supabase,
+  table public.cours_pages, lisible uniquement par les comptes listés dans public.cours_acces.
+  La clé ci-dessous est la clé « publishable » : elle est faite pour être publique, la protection
+  vient des règles RLS de la base.
+*/
+(function () {
+  const SUPABASE_URL = "https://ggyuqlrqveuohkmuugcs.supabase.co";
+  const SUPABASE_CLE = "sb_publishable_mT_-VQujFonVn-MOQneApw_8GscK7Of";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLE, {
+    auth: { persistSession: true, storageKey: "maths-sciences-cours" }
+  });
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const slugDe = (t) => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const memEmail = { lire() { try { return localStorage.getItem("cours-email") || ""; } catch { return ""; } },
+                     ecrire(v) { try { localStorage.setItem("cours-email", v); } catch {} } };
+
+  async function sessionActive() {
+    const { data } = await sb.auth.getSession();
+    return data.session;
+  }
+
+  /* Formulaire de connexion ; « suite » est rappelée une fois connecté */
+  function connexion(zone, suite) {
+    zone.innerHTML = `
+      <form class="connexion" novalidate>
+        <div class="boite-titre">🔒 Accès réservé</div>
+        <div class="connexion-corps">
+          <label>Adresse e-mail<input type="email" name="email" autocomplete="username" required value="${esc(memEmail.lire())}"></label>
+          <label>Mot de passe<input type="password" name="mdp" autocomplete="current-password" required></label>
+          <button type="submit" class="bouton">Se connecter</button>
+          <p class="erreur" role="alert"></p>
+        </div>
+      </form>`;
+    const f = zone.querySelector("form"), err = f.querySelector(".erreur"), btn = f.querySelector("button");
+    (memEmail.lire() ? f.mdp : f.email).focus();
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      btn.disabled = true; btn.textContent = "Connexion…";
+      const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.mdp.value });
+      btn.disabled = false; btn.textContent = "Se connecter";
+      if (error) { err.textContent = /invalid/i.test(error.message) ? "E-mail ou mot de passe incorrect." : "Connexion impossible : " + error.message; return; }
+      memEmail.ecrire(f.email.value.trim());
+      suite();
+    });
+  }
+
+  async function deconnexion() {
+    await sb.auth.signOut();
+    location.href = "index.html";
+  }
+
+  /* ---------- Page cours/index.html : liste + ajout ---------- */
+  window.coursListe = async function () {
+    const zone = document.getElementById("content");
+    const s = await sessionActive();
+    if (!s) return connexion(zone, window.coursListe);
+    zone.innerHTML = `<p class="chargement">Chargement des cours…</p>`;
+    const { data, error } = await sb.from("cours_pages")
+      .select("slug,titre,description,niveau,icone,maj_le").order("ordre").order("titre");
+    const barre = `
+      <div class="barre-compte">
+        <span>Connecté : <b>${esc(s.user.email)}</b></span>
+        <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
+      </div>`;
+    if (error) {
+      zone.innerHTML = barre + `<div class="vide">Impossible de lire les cours (${esc(error.message)}).</div>`;
+    } else if (!data.length) {
+      zone.innerHTML = barre + `<div class="vide">Aucun cours visible avec ce compte.<br>Si des cours existent, ce compte n'a pas encore l'autorisation d'y accéder.</div>`;
+    } else {
+      const maj = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+      zone.innerHTML = barre + `
+        <section class="section">
+          <h2>Cours <span class="compte">${data.length} ${data.length > 1 ? "contenus" : "contenu"}</span></h2>
+          <div class="liste">${data.map((c) => `
+            <a class="item" href="voir.html#${esc(c.slug)}">
+              <div class="ico" aria-hidden="true">${esc(c.icone)}</div>
+              <div class="txt"><span class="type type-cours">Cours</span><h3>${esc(c.titre)}</h3><p>${esc(c.description)}</p></div>
+              <div class="niv">${esc(c.niveau)}<br><small>maj ${maj(c.maj_le)}</small></div>
+            </a>`).join("")}
+          </div>
+        </section>`;
+    }
+    zone.insertAdjacentHTML("beforeend", formulaireAjout(data || []));
+    document.getElementById("deco").onclick = deconnexion;
+    brancherAjout(zone);
+  };
+
+  /* Ajouter ou remplacer un cours à partir d'un fichier HTML autonome */
+  function formulaireAjout(liste) {
+    return `
+      <details class="ajout">
+        <summary>Ajouter ou remplacer un cours</summary>
+        <form class="ajout-corps" novalidate>
+          <label>Fichier HTML du cours<input type="file" name="fichier" accept=".html,.htm,text/html" required></label>
+          <label>Titre<input type="text" name="titre" required></label>
+          <label>Description<input type="text" name="description"></label>
+          <div class="ajout-ligne">
+            <label>Niveau<input type="text" name="niveau" placeholder="1re Bac Pro, BTS…"></label>
+            <label>Icône<input type="text" name="icone" maxlength="4" placeholder="📘"></label>
+          </div>
+          <label>Identifiant (adresse de la page)<input type="text" name="slug" pattern="[a-z0-9-]+" list="slugs" required></label>
+          <datalist id="slugs">${liste.map((c) => `<option value="${esc(c.slug)}">${esc(c.titre)}</option>`).join("")}</datalist>
+          <p class="aide">Un identifiant déjà utilisé remplace le cours existant.</p>
+          <button type="submit" class="bouton">Enregistrer</button>
+          <p class="erreur" role="alert"></p>
+        </form>
+      </details>`;
+  }
+  function brancherAjout(zone) {
+    const f = zone.querySelector(".ajout form");
+    if (!f) return;
+    let slugManuel = false;
+    f.slug.addEventListener("input", () => { slugManuel = true; });
+    f.titre.addEventListener("input", () => { if (!slugManuel) f.slug.value = slugDe(f.titre.value); });
+    f.fichier.addEventListener("change", async () => {
+      const fic = f.fichier.files[0]; if (!fic) return;
+      const t = (await fic.text()).match(/<title>([^<]*)<\/title>/i);
+      if (t && !f.titre.value) { f.titre.value = t[1].trim(); if (!slugManuel) f.slug.value = slugDe(t[1]); }
+    });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = f.querySelector(".erreur"), btn = f.querySelector("button");
+      err.textContent = "";
+      const fic = f.fichier.files[0], slug = f.slug.value.trim();
+      if (!fic) { err.textContent = "Choisis un fichier HTML."; return; }
+      if (!f.titre.value.trim()) { err.textContent = "Donne un titre."; return; }
+      if (!/^[a-z0-9-]+$/.test(slug)) { err.textContent = "Identifiant : lettres minuscules, chiffres et tirets seulement."; return; }
+      btn.disabled = true; btn.textContent = "Enregistrement…";
+      const { error } = await sb.from("cours_pages").upsert({
+        slug, titre: f.titre.value.trim(), description: f.description.value.trim(),
+        niveau: f.niveau.value.trim(), icone: f.icone.value.trim(), html: await fic.text(),
+        maj_le: new Date().toISOString()
+      });
+      btn.disabled = false; btn.textContent = "Enregistrer";
+      if (error) { err.textContent = "Échec : " + error.message; return; }
+      window.coursListe();
+    });
+  }
+
+  /* ---------- Page cours/voir.html : affichage d'un cours ---------- */
+  window.coursVoir = async function () {
+    const zone = document.getElementById("lecteur"), titre = document.getElementById("titre-cours");
+    const slug = decodeURIComponent(location.hash.slice(1));
+    if (!slug) { location.href = "index.html"; return; }
+    const s = await sessionActive();
+    if (!s) { document.body.classList.remove("plein"); return connexion(zone, () => location.reload()); }
+    document.getElementById("deco").hidden = false;
+    document.getElementById("deco").onclick = deconnexion;
+    const { data, error } = await sb.from("cours_pages").select("titre,html").eq("slug", slug).maybeSingle();
+    if (error || !data) {
+      document.body.classList.remove("plein");
+      zone.innerHTML = `<div class="vide">${error ? "Erreur : " + esc(error.message) : "Ce cours n'existe pas ou n'est pas accessible avec ce compte."}<br><a href="index.html">Retour à la liste des cours</a></div>`;
+      return;
+    }
+    titre.textContent = data.titre;
+    document.title = data.titre + " — Cours";
+    const url = URL.createObjectURL(new Blob([data.html], { type: "text/html;charset=utf-8" }));
+    zone.innerHTML = `<iframe title="${esc(data.titre)}" src="${url}" allow="fullscreen"></iframe>`;
+  };
+  window.addEventListener("hashchange", () => { if (document.getElementById("lecteur")) location.reload(); });
+})();

@@ -6,7 +6,7 @@
     { cle: "simulation", titre: "Simulations", un: "simulation", plusieurs: "simulations" },
     { cle: "document", titre: "Documents", un: "document", plusieurs: "documents" }
   ];
-  const RUBRIQUES = ["maths", "sciences", "simulations"];
+  const RUBRIQUES = ["maths", "sciences", "simulations", "cours"];
   /* Sections par niveau, dans l'ordre d'affichage. Une section n'apparaît que si elle a au moins un élément. */
   const SECTIONS = [
     { cle: "3pm", titre: "3e prépa-métiers" },
@@ -34,6 +34,16 @@
     '<circle cx="20" cy="42" r="3.5" fill="#284678"/><circle cx="30" cy="35" r="3.5" fill="#284678"/>' +
     '<circle cx="39" cy="26" r="3.5" fill="#284678"/><circle cx="50" cy="18" r="3.5" fill="#284678"/></svg>';
 
+  /* Pictogramme de la rubrique Cours (livre ouvert + cadenas) */
+  const PICTO_COURS =
+    '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+    '<path d="M6 14 Q19 9 32 15 Q45 9 58 14 V50 Q45 45 32 51 Q19 45 6 50 Z" fill="none" stroke="#284678" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M32 15 V51" stroke="#284678" stroke-width="2.5"/>' +
+    '<rect x="38" y="34" width="20" height="16" rx="3" fill="#3c8c5a"/>' +
+    '<path d="M42 34 V29 a6 6 0 0 1 12 0 V34" fill="none" stroke="#3c8c5a" stroke-width="3"/>' +
+    '<circle cx="48" cy="42" r="2.4" fill="#ffffff"/></svg>';
+  window.PICTO_COURS = PICTO_COURS;
+
   function compter(elements) {
     const parSection = SECTIONS.map((s) => {
       const n = elements.filter((e) => sectionDe(e) === s.cle).length;
@@ -51,15 +61,16 @@
     const zone = document.getElementById("content");
     zone.innerHTML = RUBRIQUES.map((cle) => {
       const r = window.CATALOGUE[cle];
-      const visuel = r.logo ? `<img src="${r.logo}" alt="">` : PICTO_SIMU;
+      const visuel = r.logo ? `<img src="${r.logo}" alt="">` : (cle === "cours" ? PICTO_COURS : PICTO_SIMU);
+      const puces = r.protege ? '<span class="puce v">🔒 Accès réservé</span>' : compter(r.elements);
       return `
-        <a class="boite${cle === "simulations" ? " orange" : ""}" href="${cle}/index.html">
+        <a class="boite${cle === "simulations" ? " orange" : ""}${cle === "cours" ? " vert" : ""}" href="${cle}/index.html">
           <div class="boite-titre">${esc(r.nom)}</div>
           <div class="boite-corps">
             <div class="logo">${visuel}</div>
             <div>
               <p>${esc(r.resume)}</p>
-              <div class="puces">${compter(r.elements)}</div>
+              <div class="puces">${puces}</div>
             </div>
           </div>
         </a>`;

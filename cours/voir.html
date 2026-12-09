@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cours — Lycée professionnel</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body class="plein">
+<div class="bandeau-cours">
+  <a href="index.html" class="back">← Cours</a>
+  <span id="titre-cours"></span>
+  <button type="button" class="bouton discret" id="deco" hidden>Se déconnecter</button>
+</div>
+<main id="lecteur" class="lecteur"><p class="chargement">Chargement du cours…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/cours.js"></script>
+<script>coursVoir();</script>
+</body>
+</html>

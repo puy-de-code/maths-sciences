@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cours — Lycée professionnel</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/android-chrome-192x192.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body>
+<div class="page">
+  <a href="../index.html" class="back">← Accueil</a>
+  <header class="entete">
+    <div class="logo" id="picto"></div>
+    <div>
+      <h1>Cours</h1>
+      <p>Cours et corrections guidées · accès réservé</p>
+    </div>
+  </header>
+
+  <!-- Les cours sont rangés dans Supabase (table cours_pages), pas dans ce dépôt public. -->
+  <main id="content"><p class="chargement">Chargement…</p></main>
+
+  <footer id="citation"></footer>
+</div>
+<script src="../assets/catalogue.js"></script>
+<script src="../assets/site.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/cours.js"></script>
+<script>
+  document.getElementById("picto").innerHTML = window.PICTO_COURS;
+  document.getElementById("citation").textContent = window.CATALOGUE.cours.citation;
+  coursListe();
+</script>
+</body>
+</html>
