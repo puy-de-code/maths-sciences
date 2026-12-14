@@ -78,13 +78,10 @@
               <div class="txt"><span class="type type-cours">Cours</span><h3>${esc(c.titre)}</h3><p>${esc(c.description)}</p></div>
               <div class="niv">${esc(c.niveau)}<br><small>maj ${maj(c.maj_le)}</small></div>
             </a>`;
-      /* Mêmes sections par classe que les autres rubriques (Bac Pro, BTS…), via site.js */
+      /* Mêmes sections par classe que les autres rubriques (1re Bac Pro, BTS…), via site.js */
       const sections = (window.SECTIONS_NIVEAU || [{ cle: "tous", titre: "Cours" }]).map((s) => ({
         ...s,
         els: data.filter((c) => !window.sectionDe || window.sectionDe(c) === s.cle)
-          .map((c, i) => ({ c, i }))
-          .sort((a, b) => (window.rangClasse ? window.rangClasse(a.c) - window.rangClasse(b.c) : 0) || a.i - b.i)
-          .map((x) => x.c)
       })).filter((s) => s.els.length);
       const sommaire = sections.length > 1
         ? `<nav class="sommaire" aria-label="Sections">${sections.map((s) =>
