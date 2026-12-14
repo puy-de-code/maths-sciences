@@ -19,7 +19,12 @@
 
   Chaque page est découpée en sections Bac Pro et BTS (et CAP, 3e prépa-métiers si besoin) ;
   une section n'apparaît que si elle contient au moins un élément. Dans une section, les lignes
-  sont rangées par type (Cours, Quiz, Simulation, Document) et chaque ligne affiche son type.
+  sont rangées par classe (niveau sans classe précise d'abord, puis 2de, 1re, Terminale ;
+  en BTS : « BTS » puis « BTS 2e année »), puis par type (Cours, Quiz, Simulation, Document).
+  Préciser la classe dans « niveau » (ex. « 1re Bac Pro » plutôt que « Bac Pro »).
+
+  Poids des fichiers : images d'en-tête à 3× leur taille affichée au plus (≈ 300 px),
+  photos en JPEG ; dans les fiches PDF, logos à ~300-350 dpi (pas d'image de 1 000 px et plus).
 */
 window.CATALOGUE = {
   maths: {
@@ -39,7 +44,7 @@ window.CATALOGUE = {
 
   sciences: {
     nom: "Sciences physiques",
-    logo: "assets/logo-sciences.png",
+    logo: "assets/logo-sciences.jpg",
     resume: "Mécanique, électricité, fluides",
     citation: "Donnez-moi un point d'appui et je soulèverai le monde · Archimède",
     elements: [

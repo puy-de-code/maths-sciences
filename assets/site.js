@@ -23,6 +23,19 @@
     if (/3e|3PM|prépa/i.test(n)) return "3pm";
     return "bacpro";
   };
+  /* Rang de la classe dans une section, pour ranger les lignes : niveau sans classe précise
+     (« BTS », « Bac Pro ») en tête, puis 2de, 1re (ou 1re année), Terminale (ou 2e année). */
+  const rangClasse = (e) => {
+    const n = String(e.niveau || "");
+    if (/2de|seconde/i.test(n)) return 1;
+    if (/1re|1ère|premi[eè]re|1e année/i.test(n)) return 2;
+    if (/tle|terminale|2e année|2ème année/i.test(n)) return 3;
+    return 0;
+  };
+  /* Exposés pour cours.js (rubrique Cours, chargée depuis Supabase) */
+  window.SECTIONS_NIVEAU = SECTIONS;
+  window.sectionDe = sectionDe;
+  window.rangClasse = rangClasse;
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -81,8 +94,8 @@
   window.afficherRubrique = function (cle) {
     const r = window.CATALOGUE[cle];
     const zone = document.getElementById("content");
-    /* Une liste par section (Bac Pro, BTS…) ; chaque ligne indique son type (Quiz, Cours…) */
-    const ordre = (e) => TYPES.findIndex((t) => t.cle === e.type);
+    /* Une liste par section (Bac Pro, BTS…), rangée par classe puis par type ; chaque ligne indique son type */
+    const ordre = (e) => rangClasse(e) * 10 + TYPES.findIndex((t) => t.cle === e.type);
     const libelle = (e) => { const t = TYPES.find((x) => x.cle === e.type); return t ? t.un.charAt(0).toUpperCase() + t.un.slice(1) : ""; };
     const contenu = (e) => `
           <div class="ico" aria-hidden="true">${e.icone || ""}</div>

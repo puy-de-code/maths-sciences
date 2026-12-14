@@ -72,17 +72,30 @@
       zone.innerHTML = barre + `<div class="vide">Aucun cours visible avec ce compte.<br>Si des cours existent, ce compte n'a pas encore l'autorisation d'y accéder.</div>`;
     } else {
       const maj = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-      zone.innerHTML = barre + `
-        <section class="section">
-          <h2>Cours <span class="compte">${data.length} ${data.length > 1 ? "contenus" : "contenu"}</span></h2>
-          <div class="liste">${data.map((c) => `
+      const ligne = (c) => `
             <a class="item" href="voir.html#${esc(c.slug)}">
               <div class="ico" aria-hidden="true">${esc(c.icone)}</div>
               <div class="txt"><span class="type type-cours">Cours</span><h3>${esc(c.titre)}</h3><p>${esc(c.description)}</p></div>
               <div class="niv">${esc(c.niveau)}<br><small>maj ${maj(c.maj_le)}</small></div>
-            </a>`).join("")}
+            </a>`;
+      /* Mêmes sections par classe que les autres rubriques (Bac Pro, BTS…), via site.js */
+      const sections = (window.SECTIONS_NIVEAU || [{ cle: "tous", titre: "Cours" }]).map((s) => ({
+        ...s,
+        els: data.filter((c) => !window.sectionDe || window.sectionDe(c) === s.cle)
+          .map((c, i) => ({ c, i }))
+          .sort((a, b) => (window.rangClasse ? window.rangClasse(a.c) - window.rangClasse(b.c) : 0) || a.i - b.i)
+          .map((x) => x.c)
+      })).filter((s) => s.els.length);
+      const sommaire = sections.length > 1
+        ? `<nav class="sommaire" aria-label="Sections">${sections.map((s) =>
+            `<a href="#${s.cle}">${esc(s.titre)} <span class="compte">${s.els.length}</span></a>`).join("")}</nav>`
+        : "";
+      zone.innerHTML = barre + sommaire + sections.map((s) => `
+        <section class="section" id="${s.cle}">
+          <h2>${esc(s.titre)} <span class="compte">${s.els.length} cours</span></h2>
+          <div class="liste">${s.els.map(ligne).join("")}
           </div>
-        </section>`;
+        </section>`).join("");
     }
     zone.insertAdjacentHTML("beforeend", formulaireAjout(data || []));
     document.getElementById("deco").onclick = deconnexion;
