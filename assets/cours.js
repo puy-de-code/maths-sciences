@@ -2,6 +2,8 @@
   Partie « Cours » — accès réservé.
   Le contenu des cours n'est PAS dans ce dépôt (public) : il est rangé dans la base Supabase,
   table public.cours_pages, lisible uniquement par les comptes listés dans public.cours_acces.
+  Les fiches Culture sciences sont dans la table public.culture_fiches (même règle d'accès),
+  au format HTML compressé gzip + base64 (colonne html_gz).
   La clé ci-dessous est la clé « publishable » : elle est faite pour être publique, la protection
   vient des règles RLS de la base.
 */
@@ -94,10 +96,47 @@
           </div>
         </section>`).join("");
     }
+    zone.insertAdjacentHTML("beforeend", await sectionCulture());
     zone.insertAdjacentHTML("beforeend", formulaireAjout(data || []));
     document.getElementById("deco").onclick = deconnexion;
     brancherAjout(zone);
   };
+
+  /* ---------- Culture sciences : une fiche par jour (table culture_fiches) ---------- */
+  async function sectionCulture() {
+    const { data, error } = await sb.from("culture_fiches")
+      .select("id,date_fiche,titre,domaine,chapitre,classe").order("date_fiche", { ascending: false });
+    if (error) return `<section class="section" id="culture"><h2>Culture sciences</h2><div class="vide">Impossible de lire les fiches (${esc(error.message)}).</div></section>`;
+    if (!data.length) return `<section class="section" id="culture"><h2>Culture sciences</h2><div class="vide">Aucune fiche pour le moment.</div></section>`;
+    const dateFr = (d) => d.split("-").reverse().join("/");
+    const ligne = (f) => `
+          <a class="item" href="voir.html#culture-${f.id}">
+            <div class="ico" aria-hidden="true">💡</div>
+            <div class="txt"><span class="type type-culture">${esc(f.domaine)}</span><h3>${esc(f.titre)}</h3><p>Fiche du ${dateFr(f.date_fiche)} · questions et réponses, 3 niveaux</p></div>
+            ${f.classe ? `<div class="niv">${esc(f.classe)}</div>` : ""}
+          </a>`;
+    /* Chapitres rangés par fiche la plus récente ; « Autre » toujours à la fin */
+    const chapitres = [];
+    data.forEach((f) => { const c = f.chapitre || "Autre"; if (!chapitres.includes(c)) chapitres.push(c); });
+    chapitres.sort((a, b) => (a === "Autre") - (b === "Autre"));
+    return `
+      <section class="section" id="culture">
+        <h2>Culture sciences <span class="compte">${data.length} ${data.length > 1 ? "fiches" : "fiche"}</span></h2>
+        <h3 class="sous-titre">La question du jour</h3>
+        <div class="liste">${ligne(data[0])}</div>
+        ${chapitres.map((c) => {
+          const els = data.filter((f) => (f.chapitre || "Autre") === c);
+          return `<h3 class="sous-titre">${esc(c === "Autre" ? "Autres sujets" : c)} <span class="compte">${els.length}</span></h3>
+        <div class="liste">${els.map(ligne).join("")}</div>`; }).join("")}
+      </section>`;
+  }
+
+  /* Décompresse une page stockée en gzip + base64 */
+  async function degzip(b64) {
+    const octets = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const flux = new Blob([octets]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return await new Response(flux).text();
+  }
 
   /* Ajouter ou remplacer un cours à partir d'un fichier HTML autonome */
   function formulaireAjout(liste) {
@@ -160,7 +199,18 @@
     if (!s) { document.body.classList.remove("plein"); return connexion(zone, () => location.reload()); }
     document.getElementById("deco").hidden = false;
     document.getElementById("deco").onclick = deconnexion;
-    const { data, error } = await sb.from("cours_pages").select("titre,html").eq("slug", slug).maybeSingle();
+    let data, error;
+    if (/^culture-\d+$/.test(slug)) {
+      const r = await sb.from("culture_fiches").select("titre,date_fiche,html_gz").eq("id", Number(slug.slice(8))).maybeSingle();
+      error = r.error;
+      if (r.data) {
+        try {
+          data = { titre: "Culture sciences — " + r.data.titre, html: await degzip(r.data.html_gz) };
+        } catch (e) { error = { message: "fiche illisible (" + e.message + ")" }; }
+      }
+    } else {
+      ({ data, error } = await sb.from("cours_pages").select("titre,html").eq("slug", slug).maybeSingle());
+    }
     if (error || !data) {
       document.body.classList.remove("plein");
       zone.innerHTML = `<div class="vide">${error ? "Erreur : " + esc(error.message) : "Ce cours n'existe pas ou n'est pas accessible avec ce compte."}<br><a href="index.html">Retour à la liste des cours</a></div>`;
@@ -170,6 +220,12 @@
     document.title = data.titre + " — Cours";
     const url = URL.createObjectURL(new Blob([data.html], { type: "text/html;charset=utf-8" }));
     zone.innerHTML = `<iframe title="${esc(data.titre)}" src="${url}" allow="fullscreen"></iframe>`;
+    /* Bouton Imprimer (fiches Culture sciences : A4 paysage, 6 pages) */
+    const imp = document.getElementById("imprimer");
+    if (imp && slug.startsWith("culture-")) {
+      imp.hidden = false;
+      imp.onclick = () => zone.querySelector("iframe").contentWindow.print();
+    }
   };
   window.addEventListener("hashchange", () => { if (document.getElementById("lecteur")) location.reload(); });
 })();
