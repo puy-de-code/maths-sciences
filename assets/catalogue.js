@@ -7,19 +7,22 @@
        type  : "cours", "quiz", "simulation" ou "document"
        titre : le titre affiché
        desc  : une courte description
-       niveau: "1re Bac Pro", "BTS"…
-               → la section de la page (Bac Pro ou BTS) se déduit du niveau :
-                 « BTS » dans le niveau → section BTS, « CAP » → CAP,
-                 « 3e » / « prépa » → 3e prépa-métiers, sinon → Bac Pro.
-       section : (facultatif) pour forcer la section : "bacpro", "bts", "cap" ou "3pm"
+       niveau: "1re Bac Pro", "Terminale Bac Pro", "BTS", "BTS 2e année"…
+               → la page est découpée par classe, déduite du niveau : 3e prépa-métiers, CAP,
+                 2de / 1re / Terminale Bac Pro, BTS (une seule section, toutes années).
+                 Un niveau « Bac Pro » sans classe précise va dans une section « Bac Pro ».
+       section : (facultatif) pour forcer la section : "3pm", "cap", "2bp", "1bp", "tbp", "bacpro" ou "bts"
        icone : un emoji
        fichier : le nom du fichier (sans le nom du dossier)
        fiche : (facultatif) le PDF qui accompagne l'élément — un bouton « Fiche PDF »
                s'affiche alors sur la même ligne
 
-  Chaque page est découpée en sections Bac Pro et BTS (et CAP, 3e prépa-métiers si besoin) ;
-  une section n'apparaît que si elle contient au moins un élément. Dans une section, les lignes
-  sont rangées par type (Cours, Quiz, Simulation, Document) et chaque ligne affiche son type.
+  Chaque page est découpée en une section par classe ; une section n'apparaît que si elle contient
+  au moins un élément. Dans une section, les lignes sont rangées par type (Cours, Quiz, Simulation,
+  Document) et chaque ligne affiche son type. Préciser la classe dans « niveau ».
+
+  Poids des fichiers : images d'en-tête à 3× leur taille affichée au plus (≈ 300 px),
+  photos en JPEG ; dans les fiches PDF, logos à ~300-350 dpi (pas d'image de 1 000 px et plus).
 */
 window.CATALOGUE = {
   maths: {
@@ -39,7 +42,7 @@ window.CATALOGUE = {
 
   sciences: {
     nom: "Sciences physiques",
-    logo: "assets/logo-sciences.png",
+    logo: "assets/logo-sciences.jpg",
     resume: "Mécanique, électricité, fluides",
     citation: "Donnez-moi un point d'appui et je soulèverai le monde · Archimède",
     elements: [

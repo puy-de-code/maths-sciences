@@ -7,22 +7,32 @@
     { cle: "document", titre: "Documents", un: "document", plusieurs: "documents" }
   ];
   const RUBRIQUES = ["maths", "sciences", "simulations", "cours"];
-  /* Sections par niveau, dans l'ordre d'affichage. Une section n'apparaît que si elle a au moins un élément. */
+  /* Sections par classe, dans l'ordre d'affichage. Une section n'apparaît que si elle a au moins un élément.
+     « Bac Pro » seul sert aux contenus sans classe précise ; le BTS n'est pas découpé par année. */
   const SECTIONS = [
     { cle: "3pm", titre: "3e prépa-métiers" },
     { cle: "cap", titre: "CAP" },
     { cle: "bacpro", titre: "Bac Pro" },
+    { cle: "2bp", titre: "2de Bac Pro" },
+    { cle: "1bp", titre: "1re Bac Pro" },
+    { cle: "tbp", titre: "Terminale Bac Pro" },
     { cle: "bts", titre: "BTS" }
   ];
-  /* Section d'un élément : champ « section » s'il est donné, sinon déduite du niveau */
+  /* Section (classe) d'un élément : champ « section » s'il est donné, sinon déduite du niveau */
   const sectionDe = (e) => {
     if (e.section) return e.section;
     const n = String(e.niveau || "");
     if (/BTS/i.test(n)) return "bts";
     if (/CAP/.test(n)) return "cap";
     if (/3e|3PM|prépa/i.test(n)) return "3pm";
+    if (/2de|seconde/i.test(n)) return "2bp";
+    if (/1re|1ère|premi[eè]re/i.test(n)) return "1bp";
+    if (/tle|terminale/i.test(n)) return "tbp";
     return "bacpro";
   };
+  /* Exposés pour cours.js (rubrique Cours, chargée depuis Supabase) */
+  window.SECTIONS_NIVEAU = SECTIONS;
+  window.sectionDe = sectionDe;
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -81,7 +91,7 @@
   window.afficherRubrique = function (cle) {
     const r = window.CATALOGUE[cle];
     const zone = document.getElementById("content");
-    /* Une liste par section (Bac Pro, BTS…) ; chaque ligne indique son type (Quiz, Cours…) */
+    /* Une liste par classe (1re Bac Pro, BTS…), rangée par type ; chaque ligne indique son type */
     const ordre = (e) => TYPES.findIndex((t) => t.cle === e.type);
     const libelle = (e) => { const t = TYPES.find((x) => x.cle === e.type); return t ? t.un.charAt(0).toUpperCase() + t.un.slice(1) : ""; };
     const contenu = (e) => `
