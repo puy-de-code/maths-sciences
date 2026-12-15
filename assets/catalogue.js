@@ -68,6 +68,15 @@ window.CATALOGUE = {
     ]
   },
 
+  /* Rubrique Culture sciences : la liste des fiches est dans culture-sciences/fiches.js */
+  "culture-sciences": {
+    nom: "Culture sciences",
+    logo: null,
+    resume: "La question du jour : paradoxes et résultats surprenants, avec réponses et sources",
+    citation: "Le plus beau sentiment du monde, c'est le sens du mystère · Albert Einstein",
+    elements: []
+  },
+
   /* Rubrique à accès réservé : les cours ne sont PAS listés ici (ce fichier est public).
      Ils sont rangés dans Supabase (table cours_pages) et s'affichent après connexion sur cours/index.html. */
   cours: {
