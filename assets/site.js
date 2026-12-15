@@ -8,7 +8,7 @@
   ];
   const RUBRIQUES = ["maths", "sciences", "simulations", "cours"];
   /* Sections par classe, dans l'ordre d'affichage. Une section n'apparaît que si elle a au moins un élément.
-     « Bac Pro » et « BTS » seuls servent aux contenus sans classe précise. */
+     « Bac Pro » seul sert aux contenus sans classe précise ; le BTS n'est pas découpé par année. */
   const SECTIONS = [
     { cle: "3pm", titre: "3e prépa-métiers" },
     { cle: "cap", titre: "CAP" },
@@ -16,19 +16,13 @@
     { cle: "2bp", titre: "2de Bac Pro" },
     { cle: "1bp", titre: "1re Bac Pro" },
     { cle: "tbp", titre: "Terminale Bac Pro" },
-    { cle: "bts", titre: "BTS" },
-    { cle: "bts1", titre: "BTS 1re année" },
-    { cle: "bts2", titre: "BTS 2e année" }
+    { cle: "bts", titre: "BTS" }
   ];
   /* Section (classe) d'un élément : champ « section » s'il est donné, sinon déduite du niveau */
   const sectionDe = (e) => {
     if (e.section) return e.section;
     const n = String(e.niveau || "");
-    if (/BTS/i.test(n)) {
-      if (/2e|2ème|deuxième/i.test(n)) return "bts2";
-      if (/1re|1ère|première/i.test(n)) return "bts1";
-      return "bts";
-    }
+    if (/BTS/i.test(n)) return "bts";
     if (/CAP/.test(n)) return "cap";
     if (/3e|3PM|prépa/i.test(n)) return "3pm";
     if (/2de|seconde/i.test(n)) return "2bp";

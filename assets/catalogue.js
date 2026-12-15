@@ -9,10 +9,9 @@
        desc  : une courte description
        niveau: "1re Bac Pro", "Terminale Bac Pro", "BTS", "BTS 2e année"…
                → la page est découpée par classe, déduite du niveau : 3e prépa-métiers, CAP,
-                 2de / 1re / Terminale Bac Pro, BTS 1re année / BTS 2e année.
-                 Un niveau sans classe précise (« Bac Pro », « BTS ») va dans une section « Bac Pro » ou « BTS ».
-       section : (facultatif) pour forcer la section : "3pm", "cap", "2bp", "1bp", "tbp", "bacpro",
-                 "bts1", "bts2" ou "bts"
+                 2de / 1re / Terminale Bac Pro, BTS (une seule section, toutes années).
+                 Un niveau « Bac Pro » sans classe précise va dans une section « Bac Pro ».
+       section : (facultatif) pour forcer la section : "3pm", "cap", "2bp", "1bp", "tbp", "bacpro" ou "bts"
        icone : un emoji
        fichier : le nom du fichier (sans le nom du dossier)
        fiche : (facultatif) le PDF qui accompagne l'élément — un bouton « Fiche PDF »
