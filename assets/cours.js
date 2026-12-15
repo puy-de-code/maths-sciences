@@ -62,7 +62,7 @@
     if (!s) return connexion(zone, window.coursListe);
     zone.innerHTML = `<p class="chargement">Chargement des cours…</p>`;
     const { data, error } = await sb.from("cours_pages")
-      .select("slug,titre,description,niveau,icone,maj_le").order("ordre").order("titre");
+      .select("slug,titre,description,niveau,icone,categorie,maj_le").order("ordre").order("titre");
     const barre = `
       <div class="barre-compte">
         <span>🔓 Connecté</span>
@@ -74,27 +74,38 @@
       zone.innerHTML = barre + `<div class="vide">Aucun cours visible avec ce compte.<br>Si des cours existent, ce compte n'a pas encore l'autorisation d'y accéder.</div>`;
     } else {
       const maj = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+      const estExo = (c) => c.categorie === "exercice";
       const ligne = (c) => `
             <a class="item" href="voir.html#${esc(c.slug)}">
               <div class="ico" aria-hidden="true">${esc(c.icone)}</div>
-              <div class="txt"><span class="type type-cours">Cours</span><h3>${esc(c.titre)}</h3><p>${esc(c.description)}</p></div>
+              <div class="txt">${estExo(c) ? `<span class="type type-exercice">Exercice corrigé</span>` : `<span class="type type-cours">Cours</span>`}<h3>${esc(c.titre)}</h3><p>${esc(c.description)}</p></div>
               <div class="niv">${esc(c.niveau)}<br><small>maj ${maj(c.maj_le)}</small></div>
             </a>`;
-      /* Mêmes sections par classe que les autres rubriques (1re Bac Pro, BTS…), via site.js */
-      const sections = (window.SECTIONS_NIVEAU || [{ cle: "tous", titre: "Cours" }]).map((s) => ({
+      /* Cours : mêmes sections par classe que les autres rubriques (1re Bac Pro, BTS…), via site.js */
+      const parNiveau = (liste) => (window.SECTIONS_NIVEAU || [{ cle: "tous", titre: "Cours" }]).map((s) => ({
         ...s,
-        els: data.filter((c) => !window.sectionDe || window.sectionDe(c) === s.cle)
+        els: liste.filter((c) => !window.sectionDe || window.sectionDe(c) === s.cle)
       })).filter((s) => s.els.length);
-      const sommaire = sections.length > 1
-        ? `<nav class="sommaire" aria-label="Sections">${sections.map((s) =>
-            `<a href="#${s.cle}">${esc(s.titre)} <span class="compte">${s.els.length}</span></a>`).join("")}</nav>`
+      const sections = parNiveau(data.filter((c) => !estExo(c)));
+      /* Sous-section « Exercices corrigés » : une seule section, un sous-titre par classe */
+      const exos = data.filter(estExo), exosNiv = parNiveau(exos);
+      const entrees = sections.map((s) => ({ cle: s.cle, titre: s.titre, n: s.els.length }));
+      if (exos.length) entrees.push({ cle: "exercices", titre: "Exercices corrigés", n: exos.length });
+      const sommaire = entrees.length > 1
+        ? `<nav class="sommaire" aria-label="Sections">${entrees.map((s) =>
+            `<a href="#${s.cle}">${esc(s.titre)} <span class="compte">${s.n}</span></a>`).join("")}</nav>`
         : "";
       zone.innerHTML = barre + sommaire + sections.map((s) => `
         <section class="section" id="${s.cle}">
           <h2>${esc(s.titre)} <span class="compte">${s.els.length} cours</span></h2>
           <div class="liste">${s.els.map(ligne).join("")}
           </div>
-        </section>`).join("");
+        </section>`).join("") + (exos.length ? `
+        <section class="section" id="exercices">
+          <h2>Exercices corrigés <span class="compte">${exos.length} ${exos.length > 1 ? "exercices" : "exercice"}</span></h2>
+          ${exosNiv.map((s) => `<h3 class="sous-titre exo">${esc(s.titre)} <span class="compte">${s.els.length}</span></h3>
+          <div class="liste">${s.els.map(ligne).join("")}</div>`).join("")}
+        </section>` : "");
     }
     zone.insertAdjacentHTML("beforeend", await sectionCulture());
     zone.insertAdjacentHTML("beforeend", formulaireAjout(data || []));
@@ -172,6 +183,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
           <label>Fichier HTML du cours<input type="file" name="fichier" accept=".html,.htm,text/html" required></label>
           <label>Titre<input type="text" name="titre" required></label>
           <label>Description<input type="text" name="description"></label>
+          <label>Rubrique<select name="categorie"><option value="cours">Cours</option><option value="exercice">Exercice corrigé</option></select></label>
           <div class="ajout-ligne">
             <label>Niveau<input type="text" name="niveau" placeholder="1re Bac Pro, BTS…"></label>
             <label>Icône<input type="text" name="icone" maxlength="4" placeholder="📘"></label>
@@ -206,7 +218,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
       btn.disabled = true; btn.textContent = "Enregistrement…";
       const { error } = await sb.from("cours_pages").upsert({
         slug, titre: f.titre.value.trim(), description: f.description.value.trim(),
-        niveau: f.niveau.value.trim(), icone: f.icone.value.trim(), html: await fic.text(),
+        niveau: f.niveau.value.trim(), icone: f.icone.value.trim(), categorie: f.categorie.value, html: await fic.text(),
         maj_le: new Date().toISOString()
       });
       btn.disabled = false; btn.textContent = "Enregistrer";

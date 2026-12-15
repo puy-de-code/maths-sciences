@@ -38,3 +38,10 @@ Règles :
 - Ce qui révèle une réponse (données des graphiques, textes de correction) reste dans le cours,
   donc dans Supabase, jamais dans ce dépôt.
 - Exemple complet : le cours « Statistiques à deux variables » (slug `statistiques-deux-variables`).
+
+## Cours ou exercice corrigé
+
+La colonne `categorie` de `cours_pages` vaut `cours` (par défaut) ou `exercice`. Les lignes
+`exercice` s'affichent dans la sous-section « Exercices corrigés » de la page Cours, rangées par
+classe ; le formulaire « Ajouter ou remplacer un cours » propose le choix (champ Rubrique).
+Une correction interactive d'exercice suit le même gabarit qu'un cours.
