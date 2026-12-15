@@ -245,3 +245,10 @@ body:not(.plein) .lecteur { max-width: 760px; margin: 0 auto; padding: 22px 16px
 .section .sous-titre .compte { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .section .sous-titre { color: #c9b8ee; } }
 :root[data-theme="dark"] .section .sous-titre { color: #c9b8ee; }
+
+/* ---------- Exercices corrigés (dans la partie Cours) ---------- */
+.type-exercice { background: var(--orange); text-transform: none; letter-spacing: .02em; }
+.section .sous-titre.exo { color: var(--blue-text); }
+:root[data-theme="dark"] .section .sous-titre.exo { color: var(--blue-text); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .section .sous-titre.exo { color: var(--blue-text); } }
+.ajout select { font: inherit; font-size: 16px; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-height: 44px; }
