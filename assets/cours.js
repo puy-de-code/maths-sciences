@@ -138,6 +138,31 @@
     return await new Response(flux).text();
   }
 
+  /* Réponses à dévoiler (comme dans les cours interactifs) : à l'écran, la page Réponses de chaque
+     niveau est cachée derrière un bouton « Voir la réponse » ; à l'impression, les 6 pages sortent. */
+  const DEVOILER = `<style>
+.devoiler{display:flex;justify-content:center;margin:10px 0 18px}
+.devoiler button{font:700 15px/1.2 "Segoe UI",system-ui,sans-serif;color:#2f7a4c;background:#fff;border:1.5px solid #2f7a4c;border-radius:999px;padding:8px 18px;cursor:pointer}
+.devoiler button:hover{background:#eef6f1}
+.devoiler button.ouvert{color:#5a6476;border-color:#c9d2df}
+@media screen{.page.r.cachee{display:none}.page.r.vue{animation:apparait .45s ease}}
+@keyframes apparait{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media print{.devoiler{display:none}.page.r.cachee{display:flex}}
+</style>
+<script>
+document.querySelectorAll(".page.q").forEach(function(q){
+  var r=q.nextElementSibling; if(!r||!r.classList.contains("r"))return;
+  var niv=(q.querySelector(".lv")||{}).textContent||""; niv=niv.split("·")[0].trim();
+  r.classList.add("cachee");
+  var d=document.createElement("div"); d.className="devoiler";
+  var b=document.createElement("button"); b.type="button";
+  var maj=function(){var c=r.classList.contains("cachee");b.textContent=c?"👁 Voir la réponse"+(niv?" — "+niv:""):"Masquer la réponse";b.classList.toggle("ouvert",!c);};
+  b.onclick=function(){r.classList.toggle("cachee");r.classList.add("vue");maj();if(!r.classList.contains("cachee"))r.scrollIntoView({behavior:"smooth",block:"start"});};
+  maj(); d.appendChild(b); q.after(d);
+});
+<\/script>`;
+  const preparerFiche = (html) => /<\/body>/i.test(html) ? html.replace(/<\/body>/i, DEVOILER + "</body>") : html + DEVOILER;
+
   /* Ajouter ou remplacer un cours à partir d'un fichier HTML autonome */
   function formulaireAjout(liste) {
     return `
@@ -205,7 +230,7 @@
       error = r.error;
       if (r.data) {
         try {
-          data = { titre: "Culture sciences — " + r.data.titre, html: await degzip(r.data.html_gz) };
+          data = { titre: "Culture sciences — " + r.data.titre, html: preparerFiche(await degzip(r.data.html_gz)) };
         } catch (e) { error = { message: "fiche illisible (" + e.message + ")" }; }
       }
     } else {
