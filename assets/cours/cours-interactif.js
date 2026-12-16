@@ -1,5 +1,6 @@
 /*
-  Moteur commun des cours interactifs (pages A4, réponses à dévoiler, graphiques animés, projection).
+  Moteur commun des cours interactifs (pages A4, réponses à dévoiler, graphiques animés, projection,
+  couleur des réponses au choix).
   Aucun contenu de cours ici : chaque cours (stocké dans Supabase) définit avant ce script
     window.COURS = { titre: "...", entete: "Niveau <b>...</b> · ...", graphes: function(lin, C){ return {...}; } };
   puis charge ce fichier et assets/cours/cours-interactif.css.
@@ -198,6 +199,44 @@ if("IntersectionObserver" in window){
  pages.forEach(function(p){io.observe(p);});
 }
 mark(0);
+/* ------------------------------------------------------------------
+   Couleur des réponses (lisibilité au vidéoprojecteur) :
+   orange de la charte par défaut, choix mémorisé pour tous les cours.
+------------------------------------------------------------------- */
+var COULEURS=[["#f37825","Orange charte"],["#c45a12","Orange foncé"],["#284678","Bleu charte"],["#c0392b","Rouge"],["#1e6b3a","Vert foncé"],["#307048","Vert d’origine"],["#1c1c1c","Noir"]];
+var CLE="maths-sciences.couleurReponses";
+function lireCouleur(){try{return localStorage.getItem(CLE)||COULEURS[0][0];}catch(e){return COULEURS[0][0];}}
+function appliquerCouleur(c,memo){
+ document.documentElement.style.setProperty("--rep",c);
+ if(memo){try{localStorage.setItem(CLE,c);}catch(e){}}
+}
+(function(){
+ var bar=document.querySelector(".bar");if(!bar)return;
+ var c=lireCouleur();appliquerCouleur(c,false);
+ var lab=document.createElement("label");lab.className="coul";lab.title="Couleur d’affichage des réponses (mémorisée sur cet appareil pour tous les cours)";
+ var pas=document.createElement("span");pas.className="pas";
+ var sel=document.createElement("select");sel.setAttribute("aria-label","Couleur des réponses");
+ var pick=document.createElement("input");pick.type="color";pick.title="Choisir une autre couleur";pick.setAttribute("aria-label","Autre couleur des réponses");
+ COULEURS.forEach(function(k){var o=document.createElement("option");o.value=k[0];o.textContent=k[1];sel.appendChild(o);});
+ var perso=document.createElement("option");perso.value="perso";perso.textContent="Autre couleur…";sel.appendChild(perso);
+ function maj(c){
+  var connue=COULEURS.some(function(k){return k[0]===c;});
+  sel.value=connue?c:"perso";pick.value=c;pick.style.display=connue?"none":"";
+ }
+ maj(c);
+ sel.addEventListener("change",function(){
+  if(sel.value==="perso"){pick.style.display="";pick.click();return;}
+  appliquerCouleur(sel.value,true);maj(sel.value);
+ });
+ pick.addEventListener("input",function(){appliquerCouleur(pick.value,true);});
+ pick.addEventListener("change",function(){appliquerCouleur(pick.value,true);maj(pick.value);});
+ lab.appendChild(document.createTextNode("Réponses"));lab.appendChild(pas);lab.appendChild(sel);lab.appendChild(pick);
+ var avant=document.getElementById("bAll");
+ if(avant&&avant.parentNode===bar)bar.insertBefore(lab,avant);else bar.appendChild(lab);
+ // un autre onglet change la couleur : on suit
+ window.addEventListener("storage",function(e){if(e.key===CLE&&e.newValue){appliquerCouleur(e.newValue,false);maj(e.newValue);}});
+})();
+
 var bProj=document.getElementById("bProj");
 bProj.addEventListener("click",function(){var on=document.body.classList.toggle("proj");bProj.classList.toggle("on",on);go(cur);if(!on)pages[cur].scrollIntoView();toast(on?"Projection : ← → pour changer de page, R pour la réponse suivante":"Mode défilement");});
 window.addEventListener("resize",fit);
@@ -211,7 +250,7 @@ function nextOnPage(){
  toast("Toutes les réponses de la page sont affichées");
 }
 document.addEventListener("keydown",function(e){
- if(e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT"||e.ctrlKey||e.metaKey||e.altKey)return;
  var proj=document.body.classList.contains("proj");
  if(e.key==="ArrowRight"||e.key==="PageDown"){if(proj){go(cur+1);e.preventDefault();}}
  else if(e.key==="ArrowLeft"||e.key==="PageUp"){if(proj){go(cur-1);e.preventDefault();}}
