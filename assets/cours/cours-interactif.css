@@ -1,5 +1,6 @@
 :root{
-  --orange:#f37825; --blue:#284678; --green:#3c8c5a; --greenD:#307048; --gris:#5a5a5a; --trait:#bec3cd;
+  --orange:#f37825; --blue:#284678; --green:#3c8c5a; --greenD:#307048;
+  --rep:#f37825; /* couleur des réponses dévoilées (orange de la charte par défaut, modifiable dans la barre) */ --gris:#5a5a5a; --trait:#bec3cd;
   --serif:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L","TeX Gyre Pagella",Georgia,serif;
   --sans:"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
 }
@@ -17,6 +18,11 @@ body{margin:0;background:#e9ebef;font-family:var(--serif);color:#1c1c1c;font-siz
 .tb{font:inherit;font-weight:700;border:1px solid var(--blue);color:var(--blue);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
 .tb:hover{background:#f2f5fa}
 .tb.on{border-color:var(--orange);color:var(--orange)}
+/* sélecteur de couleur des réponses */
+.coul{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--blue)}
+.coul .pas{width:14px;height:14px;border-radius:50%;background:var(--rep);border:1px solid rgba(0,0,0,.25);flex-shrink:0}
+.coul select{font:inherit;font-weight:700;color:var(--blue);border:1px solid var(--blue);border-radius:6px;padding:3px 4px;background:#fff;cursor:pointer}
+.coul input[type=color]{width:30px;height:24px;padding:0 2px;border:1px solid var(--blue);border-radius:6px;background:#fff;cursor:pointer}
 /* ---------- pages ---------- */
 .page{width:210mm;max-width:100%;min-height:297mm;margin:18px auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:9mm 17mm 7mm;display:flex;flex-direction:column;position:relative}
 .head{display:flex;align-items:flex-end;gap:16px;margin-bottom:12px}
@@ -84,7 +90,7 @@ ol.n{margin:3px 0;padding-left:22px}
 .ql .bd{white-space:nowrap;flex-shrink:0}
 .rep{position:relative;margin:2px 0 6px}
 .rep .lns .ln{height:23px;border-bottom:1.3px dotted #b6bcc8}
-.rep .ans{display:none;border-left:2.5px solid var(--green);color:var(--greenD);padding:3px 4px 3px 9px;font-size:14px;margin-top:2px}
+.rep .ans{display:none;border-left:2.5px solid var(--rep);color:var(--rep);padding:3px 4px 3px 9px;font-size:14px;margin-top:2px}
 .rep.open .lns{display:none}
 .rep.open .ans{display:block;animation:apparait .45s ease}
 .rep .ans .part{display:none}
@@ -99,14 +105,14 @@ ol.n{margin:3px 0;padding-left:22px}
 .rep.open:not(.inline)>.ans{padding-right:84px}
 .rep.inline>.rbtn{position:static}
 .ans .rbtn{margin-left:6px}
-.def .ans{color:var(--greenD)}
+.def .ans{color:var(--rep)}
 .retenir .rep{margin:0}
-.cel{color:var(--greenD);font-weight:700;font-family:var(--serif);cursor:pointer;min-height:22px}
+.cel{color:var(--rep);font-weight:700;font-family:var(--serif);cursor:pointer;min-height:22px}
 .celw{position:relative;cursor:pointer}
 .celw .cel{visibility:hidden}
 .celw.vu .cel{visibility:visible;animation:apparait .4s ease}
 .celw:not(.vu):hover{background:#f3f8f5}
-.celw:not(.vu):after{content:"?";position:absolute;right:5px;top:50%;transform:translateY(-50%);font-family:var(--sans);font-size:11px;color:var(--green);font-weight:700}
+.celw:not(.vu):after{content:"?";position:absolute;right:5px;top:50%;transform:translateY(-50%);font-family:var(--sans);font-size:11px;color:var(--rep);font-weight:700}
 /* ---------- maths ---------- */
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px;font-size:95%}
 .fr>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
