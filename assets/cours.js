@@ -159,13 +159,13 @@
 @media screen{.page.r.cachee{display:none}.page.r.vue{animation:apparait .45s ease}}
 @keyframes apparait{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media print{.devoiler{display:none}.page.r.cachee{display:flex}}
-.coul-rep{position:fixed;top:8px;right:10px;z-index:99;display:flex;align-items:center;gap:5px;font:700 13px/1.2 "Segoe UI",system-ui,sans-serif;color:#284678;background:#fff;border:1px solid #c9d2df;border-radius:8px;padding:4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.coul-barre{position:sticky;top:0;z-index:99;display:flex;justify-content:flex-end;padding:6px 10px;pointer-events:none}
+.coul-rep{pointer-events:auto;display:flex;align-items:center;gap:5px;font:700 13px/1.2 "Segoe UI",system-ui,sans-serif;color:#284678;background:#fff;border:1px solid #c9d2df;border-radius:8px;padding:4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .coul-rep .pas{width:14px;height:14px;border-radius:50%;background:var(--rep,#f37825);border:1px solid rgba(0,0,0,.25)}
 .coul-rep select{font:inherit;color:#284678;border:1px solid #284678;border-radius:6px;padding:2px 4px;background:#fff;cursor:pointer}
 .coul-rep input[type=color]{width:30px;height:22px;padding:0 2px;border:1px solid #284678;border-radius:6px;background:#fff;cursor:pointer}
-.page.r .rep-c{color:var(--rep,#f37825)!important}
-.page.r .rep-b{border-color:var(--rep,#f37825)!important}
-@media print{.coul-rep{display:none}}
+html:not(.rep-niveau) .page.r{--c:var(--rep,#f37825)}
+@media print{.coul-barre{display:none}}
 </style>
 <script>
 document.querySelectorAll(".page.q").forEach(function(q){
@@ -179,37 +179,34 @@ document.querySelectorAll(".page.q").forEach(function(q){
   maj(); d.appendChild(b); q.after(d);
 });
 /* Couleur des réponses (même réglage que les cours interactifs, mémorisé sur l'appareil) :
-   les textes et traits verts des pages Réponses prennent la couleur choisie. */
+   sur les pages Réponses, la couleur du niveau (titres, traits, tableaux) devient la couleur choisie.
+   « Couleurs du niveau » garde le violet / bleu / vert d'origine. */
 (function(){
-  var COUL=[["#f37825","Orange charte"],["#c45a12","Orange foncé"],["#284678","Bleu charte"],["#c0392b","Rouge"],["#1e6b3a","Vert foncé"],["#307048","Vert d’origine"],["#1c1c1c","Noir"]];
-  var CLE="maths-sciences.couleurReponses";
-  var vert=function(c){var m=/rgba?\((\d+), (\d+), (\d+)(, ([\d.]+))?/.exec(c||"");if(!m||m[5]==="0")return false;var r=+m[1],g=+m[2],b=+m[3];return g>r+25&&g>=b;};
-  document.querySelectorAll(".page.r").forEach(function(p){
-    var cache=p.classList.contains("cachee");if(cache)p.classList.remove("cachee");
-    [p].concat([].slice.call(p.querySelectorAll("*"))).forEach(function(e){var cs=getComputedStyle(e);
-      if(vert(cs.color))e.classList.add("rep-c");
-      if(vert(cs.borderLeftColor)&&parseFloat(cs.borderLeftWidth)>0||vert(cs.borderTopColor)&&parseFloat(cs.borderTopWidth)>0)e.classList.add("rep-b");});
-    if(cache)p.classList.add("cachee");
-  });
-  var lire=function(){try{return localStorage.getItem(CLE)||COUL[0][0];}catch(e){return COUL[0][0];}};
+  var COUL=[["#f37825","Orange charte"],["#c45a12","Orange foncé"],["#284678","Bleu charte"],["#c0392b","Rouge"],["#1e6b3a","Vert foncé"],["#1c1c1c","Noir"]];
+  var CLE="maths-sciences.couleurReponses",CLE_NIV="maths-sciences.culture.couleursNiveau";
+  var get=function(k){try{return localStorage.getItem(k);}catch(e){return null;}};
+  var set=function(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}};
+  var lire=function(){return get(CLE_NIV)==="1"?"niveau":(get(CLE)||COUL[0][0]);};
   var appliquer=function(c,memo){
-    document.documentElement.style.setProperty("--rep",c);
-    if(memo){try{localStorage.setItem(CLE,c);}catch(e){}}
+    var niv=c==="niveau";document.documentElement.classList.toggle("rep-niveau",niv);
+    if(!niv)document.documentElement.style.setProperty("--rep",c);
+    if(memo){set(CLE_NIV,niv?"1":null);if(!niv)set(CLE,c);}
   };
-  var lab=document.createElement("label");lab.className="coul-rep";lab.title="Couleur d’affichage des réponses (mémorisée sur cet appareil)";
+  var lab=document.createElement("label");lab.className="coul-rep";lab.title="Couleur des pages Réponses (mémorisée sur cet appareil)";
   var pas=document.createElement("span");pas.className="pas";
   var sel=document.createElement("select");sel.setAttribute("aria-label","Couleur des réponses");
   var pick=document.createElement("input");pick.type="color";pick.setAttribute("aria-label","Autre couleur des réponses");
-  COUL.forEach(function(k){var o=document.createElement("option");o.value=k[0];o.textContent=k[1];sel.appendChild(o);});
+  COUL.concat([["niveau","Couleurs du niveau"]]).forEach(function(k){var o=document.createElement("option");o.value=k[0];o.textContent=k[1];sel.appendChild(o);});
   var perso=document.createElement("option");perso.value="perso";perso.textContent="Autre couleur…";sel.appendChild(perso);
-  var maj=function(c){var connue=COUL.some(function(k){return k[0]===c;});sel.value=connue?c:"perso";pick.value=c;pick.style.display=connue?"none":"";};
+  var maj=function(c){var connue=c==="niveau"||COUL.some(function(k){return k[0]===c;});sel.value=connue?c:"perso";if(c!=="niveau")pick.value=c;pick.style.display=connue?"none":"";pas.style.display=c==="niveau"?"none":"";};
   sel.onchange=function(){if(sel.value==="perso"){pick.style.display="";pick.click();return;}appliquer(sel.value,true);maj(sel.value);};
   pick.oninput=function(){appliquer(pick.value,true);};
   pick.onchange=function(){appliquer(pick.value,true);maj(pick.value);};
   lab.appendChild(document.createTextNode("Réponses"));lab.appendChild(pas);lab.appendChild(sel);lab.appendChild(pick);
-  document.body.appendChild(lab);
+  var bar=document.createElement("div");bar.className="coul-barre";bar.appendChild(lab);
+  document.body.insertBefore(bar,document.body.firstChild);
   var c=lire();appliquer(c,false);maj(c);
-  window.addEventListener("storage",function(e){if(e.key===CLE&&e.newValue){appliquer(e.newValue,false);maj(e.newValue);}});
+  window.addEventListener("storage",function(e){if(e.key===CLE||e.key===CLE_NIV){var v=lire();appliquer(v,false);maj(v);}});
 })();
 <\/script>`;
   const preparerFiche = (html) => /<\/body>/i.test(html) ? html.replace(/<\/body>/i, DEVOILER + "</body>") : html + DEVOILER;
