@@ -2,6 +2,7 @@
 (function () {
   const TYPES = [
     { cle: "cours", titre: "Cours", un: "cours", plusieurs: "cours" },
+    { cle: "mission", titre: "Missions", un: "mission", plusieurs: "missions" },
     { cle: "quiz", titre: "Quiz", un: "quiz", plusieurs: "quiz" },
     { cle: "simulation", titre: "Simulations", un: "simulation", plusieurs: "simulations" },
     { cle: "document", titre: "Documents", un: "document", plusieurs: "documents" }
