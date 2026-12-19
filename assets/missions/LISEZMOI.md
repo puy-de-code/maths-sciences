@@ -55,6 +55,14 @@ apprenti (score, questions réussies du premier coup, indices, essais, durée, j
 Une durée très courte (moins de 25 s par question) est signalée par ⚠ ; une question perdue au chrono par ⏱.
 Un filtre par classe utilise la partie du code avant le tiret. La corbeille supprime une ligne de test.
 
+## Rapports par apprenti
+
+`cours/rapport.html` (bouton « 📈 Rapports ») : par classe, un tableau de tous les apprentis (missions faites,
+en retard, non faites, réussite moyenne, temps total, indices, ressenti, nombre d'alertes), export CSV.
+`rapport.html?code=…` : le rapport d'un apprenti (résumé, mission par mission avec justification,
+réussite et temps par notion, points d'attention), imprimable et exportable. Calculé à partir de
+`missions_resultats` et `missions_planning` ; les noms viennent de la liste locale des fiches.
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -64,6 +72,7 @@ Un filtre par classe utilise la partie du code avant le tiret. La corbeille supp
 | `missions/index.html` | accueil apprenti : code (venant du QR), liste des missions |
 | `cours/fiches.html`, `assets/fiches.js`, `assets/fiches.css` | fiches nominatives avec QR code |
 | `assets/vendor/qrcode.js` | générateur de QR code (Kazuhiko Arase, licence MIT) |
+| `assets/missions/numworks.js` | bouton « 🧮 Calculatrice NumWorks » (ordinateur seulement) : simulateur officiel dans une fenêtre à côté. À inclure dans chaque mission |
 | `assets/missions/mission.css` | mise en page (téléphone et ordinateur, mode sombre) |
 | `missions/<slug>.html` | une mission : `window.MISSION` (voir `missions/derivation-1.html`) |
 

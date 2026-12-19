@@ -77,6 +77,7 @@
         <span>🔓 Connecté</span>
         <a class="bouton discret" href="pilotage.html">🎛️ Pilotage des missions</a>
         <a class="bouton discret" href="missions.html">📊 Résultats des missions</a>
+        <a class="bouton discret" href="rapport.html">📈 Rapports par apprenti</a>
         <a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
       </div>`;
@@ -290,6 +291,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
         <span>🔓 Connecté</span>
         <button type="button" class="bouton discret" id="actualiser">↻ Actualiser</button>
         <a class="bouton discret" href="pilotage.html">🎛️ Pilotage</a>
+        <a class="bouton discret" href="rapport.html">📈 Rapports</a>
         <a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
       </div>`;
@@ -362,7 +364,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
           <thead><tr><th>Code</th><th>Envoyé</th><th>Score</th><th title="Questions réussies du premier coup">1er coup</th><th>Indices</th><th title="Nouveaux essais avec d'autres nombres">Essais +</th><th>Ressenti</th><th>Durée</th><th>Questions</th><th></th></tr></thead>
           <tbody>${lignes.map((r) => `
             <tr>
-              <td><b>${esc(r.code)}</b>${NOMS[r.code] ? `<br><small>${esc(NOMS[r.code])}</small>` : ""}</td><td>${date(r.envoye_le)}</td>
+              <td><a href="rapport.html?code=${encodeURIComponent(r.code)}" title="Rapport de l'apprenti"><b>${esc(r.code)}</b></a>${NOMS[r.code] ? `<br><small>${esc(NOMS[r.code])}</small>` : ""}</td><td>${date(r.envoye_le)}</td>
               <td class="${r.score / r.total >= 0.75 ? "bien" : r.score / r.total < 0.5 ? "mal" : ""}"><b>${r.score}/${r.total}</b></td>
               <td>${r.premier_coup}</td><td>${r.indices}</td><td>${r.essais_sup}</td>
               <td>${esc(RESS[r.ressenti] || "")}</td><td${r.duree_s != null && r.duree_s < 25 * r.total ? ` class="rapide" title="Très rapide pour ${r.total} questions : à vérifier en classe"` : ""}>${duree(r.duree_s)}${r.duree_s != null && r.duree_s < 25 * r.total ? " ⚠" : ""}</td>
