@@ -1,13 +1,15 @@
 /*
   Calculatrice NumWorks intégrée (apprentis sur ordinateur) : le bouton « 🧮 Calculatrice NumWorks »
   ouvre un panneau à droite de la page avec le simulateur officiel, prévu pour être intégré
-  (https://www.numworks.com/simulator/embed/). La page se décale pour que l'exercice reste visible.
+  (https://www.numworks.com/simulator/embed/, recopiée dans missions/calculatrice.html
+  avec lang="fr" pour que la calculatrice soit en français). La page se décale pour que l'exercice reste visible.
   Le simulateur n'est chargé qu'au premier clic, puis gardé (fermer le panneau ne perd pas les calculs).
   Lien « ↗ fenêtre » si l'intégration ne s'affiche pas chez quelqu'un. Rien sur téléphone.
 */
 (function () {
-  const URL_EMBED = "https://www.numworks.com/simulator/embed/";
-  const URL_FENETRE = "https://www.numworks.com/emulator/graphing/";
+  /* Page d'intégration officielle recopiée avec la langue réglée sur le français (missions/calculatrice.html) */
+  const URL_EMBED = new URL("../../missions/calculatrice.html", document.currentScript.src).href;
+  const URL_FENETRE = "https://www.numworks.com/fr/emulateur/graphique/";
   const ordinateur = window.matchMedia("(pointer: fine) and (min-width: 700px)");
 
   const st = document.createElement("style");

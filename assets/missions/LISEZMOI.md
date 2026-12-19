@@ -73,6 +73,7 @@ réussite et temps par notion, points d'attention), imprimable et exportable. Ca
 | `cours/fiches.html`, `assets/fiches.js`, `assets/fiches.css` | fiches nominatives avec QR code |
 | `assets/vendor/qrcode.js` | générateur de QR code (Kazuhiko Arase, licence MIT) |
 | `assets/missions/numworks.js` | bouton « 🧮 Calculatrice NumWorks » (ordinateur seulement) : simulateur officiel intégré dans un panneau à droite (lien « ↗ fenêtre » en secours). À inclure dans chaque mission |
+| `missions/calculatrice.html` | page d'intégration officielle NumWorks recopiée avec `lang="fr"` (calculatrice en français) ; si elle cesse de marcher, la recopier depuis https://www.numworks.com/simulator/embed/ et remettre `lang="fr"` |
 | `assets/missions/mission.css` | mise en page (téléphone et ordinateur, mode sombre) |
 | `missions/<slug>.html` | une mission : `window.MISSION` (voir `missions/derivation-1.html`) |
 

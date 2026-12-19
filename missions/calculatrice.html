@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!--
+  Calculatrice NumWorks en français, affichée dans le panneau des missions (assets/missions/numworks.js).
+  Copie de la page d'intégration officielle https://www.numworks.com/simulator/embed/ (en anglais),
+  avec seulement lang="fr" à la place de lang="en". Les scripts restent ceux de NumWorks.
+  Si la calculatrice ne s'affiche plus, recopier cette page depuis l'adresse ci-dessus et remettre lang="fr".
+-->
+
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+    <meta content="IE=edge" http-equiv="X-UA-Compatible">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <meta content="text/html; charset=UTF-8" http-equiv="Content-Type">
+
+    <title>Calculatrice NumWorks</title>
+
+    <meta
+      name="description"
+      content="NumWorks graphing calculator - Ready to embed!"
+    >
+
+    <link type="text/css" rel="stylesheet" href="https://cdn.numworks.com/e78c1398.css" media="all">
+    <link type="text/css" rel="stylesheet" href="https://cdn.numworks.com/74fb9f4e.css">
+    <link type="text/css" rel="stylesheet" href="https://cdn.numworks.com/899b67a4.css">
+    <link type="text/css" rel="stylesheet" href="https://cdn.numworks.com/33c3075e.css">
+    <script src="https://cdn.numworks.com/fd42099a.js"></script>
+
+    <link rel="icon" href="https://cdn.numworks.com/b9601ae8.ico">
+  </head>
+
+  <body>
+    <div class="container">
+      <div id="main"><div id="simulator-viewer">
+  <div class="col-device text-center">
+    <simulator
+      ref="simulator"
+      lang="fr"
+      type-identifier="calculator-graphing"
+      v-bind:shadow="false"
+      v-bind:always-receive-keyboard-events="true"
+    ></simulator>
+  </div>
+
+  <div class="col-text text-center">
+    <canvas class="calculator-mirror show-fullscreen"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.numworks.com/c7606dcb.js"></script>
+</div>
+    </div>
+
+    <script src="https://cdn.numworks.com/e3538703.js"></script>
+    <script src="https://cdn.numworks.com/998d7756.js"></script>
+
+    <script>
+      window.screenshot = function(event) {
+        window.simulatorViewerVueComponent.screenshot(event);
+      }
+    </script>
+  </body>
+</html>
