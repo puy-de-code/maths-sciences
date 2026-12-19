@@ -27,18 +27,24 @@
   window.pilotageMissions = function (deconnexion) {
     const sb = window.coursClient, zone = document.getElementById("content");
     const ouverts = new Set(); /* panneaux « qui relancer » dépliés */
+    let extraits = [], coursListe = [];
 
     async function charger() {
       zone.innerHTML = `<p class="chargement">Chargement du planning…</p>`;
-      const [pl, rs] = await Promise.all([
+      const [pl, rs, ex, cs] = await Promise.all([
         sb.from("missions_planning").select("*").order("ouverture", { ascending: false, nullsFirst: false }),
-        sb.from("missions_resultats").select("mission,code,score,total,envoye_le").order("envoye_le", { ascending: false }).limit(5000)
+        sb.from("missions_resultats").select("mission,code,score,total,envoye_le").order("envoye_le", { ascending: false }).limit(5000),
+        sb.from("cours_extraits").select("cle,titre,slug_cours,pages,reponses"),
+        sb.from("cours_pages").select("slug,titre,niveau,categorie").order("titre")
       ]);
+      extraits = ex.data || []; coursListe = cs.data || [];
       afficher(pl, rs);
     }
 
     function afficher(pl, rs) {
-      const cat = activites(), L = listes();
+      /* Activités du catalogue + parties de cours (extraits) déjà créées */
+      const cat = activites().concat(extraits.map((x) => ({ slug: x.cle, cle: x.cle, type: "cours", titre: x.titre,
+        niveau: "", url: "missions/cours.html?cle=" + x.cle, extrait: x }))), L = listes();
       const groupesConnus = [...new Set([...Object.keys(L), ...(pl.data || []).map((p) => p.groupe)])].sort();
       const titre = (slug) => (cat.find((m) => m.slug === slug) || { titre: slug }).titre;
       const barre = `<div class="barre-compte"><span>🔓 Connecté</span>
@@ -78,7 +84,7 @@
           <div class="pl-actions">
             <button type="button" class="bouton discret" data-basculer="${p.id}">${p.active ? "🔒 Fermer" : "🔓 Rouvrir"}</button>
             ${eleves ? `<button type="button" class="bouton discret" data-deplier="${cle}">${ouverts.has(cle) ? "▴" : "▾"} Qui relancer (${aRelancer.length})</button>` : ""}
-            ${suivi ? `<a class="bouton discret" href="missions.html?mission=${encodeURIComponent(p.mission)}&classe=${encodeURIComponent(p.groupe)}">📊 Résultats</a>` : `<a class="bouton discret" href="../${esc((cat.find((m) => m.slug === p.mission) || {}).url || "")}" target="_blank" rel="noopener">👁 Voir</a>`}
+            ${suivi ? `<a class="bouton discret" href="missions.html?mission=${encodeURIComponent(p.mission)}&classe=${encodeURIComponent(p.groupe)}">📊 Résultats</a>` : `<a class="bouton discret" href="../${esc((cat.find((m) => m.slug === p.mission) || {}).url || "")}${/^extrait-/.test(p.mission) ? "&code=" + encodeURIComponent(p.groupe + "-PROF") : ""}" target="_blank" rel="noopener">👁 Voir</a>`}
             <button type="button" class="suppr" data-suppr="${p.id}" title="Retirer cette classe du planning">🗑</button>
           </div>
           ${eleves && ouverts.has(cle) ? `<div class="pl-liste">
@@ -115,9 +121,29 @@
             <p class="erreur" role="alert"></p>
           </form>
         </section>
+        <section class="section">
+          <h2>Donner une partie d'un cours privé</h2>
+          <form id="f-extrait" class="ajout-corps carte-f" novalidate>
+            <label>Cours<select name="slug"><option value="">— choisir un cours —</option>${coursListe.map((c) => `<option value="${esc(c.slug)}">${esc(c.titre)} (${esc(c.niveau)})</option>`).join("")}</select></label>
+            <div id="ex-pages" class="ex-pages"></div>
+            <fieldset class="ex-rep"><legend>Réponses</legend>
+              <label class="case"><input type="radio" name="reponses" value="1" checked> Visibles : l'apprenti dévoile les réponses et se corrige seul</label>
+              <label class="case"><input type="radio" name="reponses" value="0"> Retirées : il répond sur les pointillés, la correction se fait en classe</label>
+            </fieldset>
+            <label>Titre affiché aux apprentis<input name="titre" maxlength="200" placeholder="Dérivation — Activité 1 : la piste du chantier"></label>
+            <label>Classe et période (début du code, ex. BTS1P2)<input name="groupe" list="groupes" placeholder="BTS1P2" autocapitalize="characters"></label>
+            <div class="ajout-ligne2">
+              <label>Ouverture<input type="date" name="ouverture" value="${jour()}"></label>
+              <label>Date limite<input type="date" name="limite" value="${dansJours(7)}"></label>
+            </div>
+            <p class="aide">L'apprenti n'accède à cette partie que si elle est ouverte pour sa classe. Avec « réponses retirées », les corrections ne sont pas envoyées à son téléphone (les encadrés « À retenir » restent complets).</p>
+            <button type="submit" class="bouton">Donner cette partie à la classe</button>
+            <p class="erreur" role="alert"></p>
+          </form>
+        </section>
         ${parMission.map((m) => `
         <section class="section">
-          <h2>${m.type !== "mission" ? `<span class="type type-${esc(m.type)}">${esc(m.type)}</span> ` : ""}${esc(m.titre)} <span class="compte">${m.lignes.length} classe${m.lignes.length > 1 ? "s" : ""}</span></h2>
+          <h2>${m.type !== "mission" ? `<span class="type type-${esc(m.type)}">${esc(m.type)}</span> ${m.extrait ? `<small class="pl-ex">${m.extrait.reponses ? "réponses visibles" : "réponses retirées"} · pages ${esc(m.extrait.pages)}</small> ` : ""}` : ""}${esc(m.titre)} <span class="compte">${m.lignes.length} classe${m.lignes.length > 1 ? "s" : ""}</span></h2>
           ${m.lignes.length ? `<div class="pl-grille">${m.lignes.map(carte).join("")}</div>` : `<div class="vide">Ouverte pour aucune classe : les apprentis ne la voient pas dans « Mes missions ».</div>`}
         </section>`).join("")}`;
 
@@ -135,6 +161,7 @@
         if (error) { err.textContent = "Échec : " + error.message; return; }
         charger();
       });
+      brancherExtrait(groupesConnus);
       zone.querySelectorAll(".pl-dates input").forEach((i) => i.addEventListener("change", async () => {
         const { error } = await sb.from("missions_planning").update({ [i.dataset.champ]: i.value || null }).eq("id", Number(i.dataset.id));
         if (error) { alert("Date non enregistrée : " + error.message); }
@@ -149,8 +176,12 @@
       });
       zone.querySelectorAll("[data-suppr]").forEach((b) => b.onclick = async () => {
         if (!confirm("Retirer cette classe du planning de la mission ? Les résultats déjà envoyés sont conservés.")) return;
-        const { error } = await sb.from("missions_planning").delete().eq("id", Number(b.dataset.suppr));
+        const p = pl.data.find((x) => x.id === Number(b.dataset.suppr));
+        const { error } = await sb.from("missions_planning").delete().eq("id", p.id);
         if (error) alert("Échec : " + error.message);
+        else if (/^extrait-/.test(p.mission) && !pl.data.some((x) => x.mission === p.mission && x.id !== p.id)) {
+          await sb.from("cours_extraits").delete().eq("cle", p.mission); /* plus donné à personne */
+        }
         charger();
       });
       zone.querySelectorAll("[data-deplier]").forEach((b) => b.onclick = () => {
@@ -161,6 +192,74 @@
         try { await navigator.clipboard.writeText(noms.join("\n")); b.textContent = "✓ Copiée"; } catch (e) { b.textContent = "Copie impossible"; }
       });
     }
+    /* ---------- Partie d'un cours privé ---------- */
+    function brancherExtrait() {
+      const f = document.getElementById("f-extrait"), zp = document.getElementById("ex-pages");
+      let doc = null, coursChoisi = null;
+      const libelle = (sec, k) => {
+        const t = [...sec.querySelectorAll("h2.partie, .act .ti, .ex > span:first-child, .ex .ti")].map((x) => x.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
+        return t.length ? t.slice(0, 3).join(" · ") : "Page " + (k + 1) + " (suite)";
+      };
+      const majTitre = () => {
+        const coches = [...zp.querySelectorAll("input:checked")].map((i) => i.dataset.lib);
+        const act = coches.map((l) => (l.match(/Activité \d+[^·]*/) || [])[0]).filter(Boolean);
+        if (!f.titre.dataset.manuel) f.titre.value = coursChoisi ? coursChoisi.titre.replace(/ — cours interactif.*$/, "") + (act.length ? " — " + act.join(", ").replace(/\s*\|\s*/g, " : ") : "") : "";
+      };
+      f.titre.addEventListener("input", () => { f.titre.dataset.manuel = "1"; });
+      f.slug.addEventListener("change", async () => {
+        doc = null; coursChoisi = coursListe.find((c) => c.slug === f.slug.value) || null; zp.innerHTML = "";
+        if (!coursChoisi) return;
+        zp.innerHTML = `<p class="chargement">Lecture du cours…</p>`;
+        const { data, error } = await sb.from("cours_pages").select("html").eq("slug", coursChoisi.slug).maybeSingle();
+        if (error || !data) { zp.innerHTML = `<p class="erreur">Cours illisible.</p>`; return; }
+        doc = new DOMParser().parseFromString(data.html, "text/html");
+        const secs = [...doc.querySelectorAll("section.page")];
+        zp.innerHTML = `<p class="aide">Coche les pages à donner :</p>` + secs.map((sec, k) => {
+          const lib = libelle(sec, k);
+          return `<label class="case"><input type="checkbox" data-k="${k}" data-lib="${esc(lib)}"> <b>p. ${k + 1}</b> ${esc(lib)}</label>`;
+        }).join("");
+        zp.querySelectorAll("input").forEach((i) => i.addEventListener("change", majTitre));
+        majTitre();
+      });
+      f.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const err = f.querySelector(".erreur"), btn = f.querySelector("button[type=submit]");
+        err.textContent = "";
+        const ks = [...zp.querySelectorAll("input:checked")].map((i) => Number(i.dataset.k));
+        const groupe = f.groupe.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!doc) { err.textContent = "Choisis un cours."; return; }
+        if (!ks.length) { err.textContent = "Coche au moins une page."; return; }
+        if (!groupe || groupe.length > 8) { err.textContent = "Indique la classe et la période (ex. BTS1P2)."; return; }
+        if (!f.titre.value.trim()) { err.textContent = "Donne un titre."; return; }
+        const reponses = f.reponses.value === "1";
+        /* Copie du cours : seulement les pages cochées ; réponses retirées si demandé (sauf « À retenir ») */
+        const d = new DOMParser().parseFromString("<!DOCTYPE html>" + doc.documentElement.outerHTML, "text/html");
+        d.querySelectorAll("section.page").forEach((sec, k) => { if (!ks.includes(k)) sec.remove(); });
+        if (!reponses) d.querySelectorAll(".rep").forEach((r) => {
+          if (r.closest(".retenir")) return;
+          r.querySelectorAll(".ans").forEach((a) => a.remove());
+          r.removeAttribute("data-draw");
+        });
+        if (!reponses) { /* plus de bouton « Réponse » là où la réponse a été retirée */
+          const st = d.createElement("style"); st.textContent = ".rep:not(.retenir .rep)>.rbtn{display:none!important}"; d.head.appendChild(st);
+        }
+        const html = "<!DOCTYPE html>\n" + d.documentElement.outerHTML;
+        btn.disabled = true; btn.textContent = "Enregistrement…";
+        try {
+          const c = await sb.rpc("cours_extrait_nouvelle_cle"); if (c.error) throw c.error;
+          const cle = c.data, titre = f.titre.value.trim();
+          const e1 = await sb.from("cours_extraits").insert({ cle, slug_cours: coursChoisi.slug, titre, pages: ks.map((k) => k + 1).join(", "), reponses, html });
+          if (e1.error) throw e1.error;
+          const e2 = await sb.from("missions_planning").insert({ mission: cle, groupe, titre, ouverture: f.ouverture.value || null, limite: f.limite.value || null, active: true });
+          if (e2.error) throw e2.error;
+          charger();
+        } catch (e) {
+          btn.disabled = false; btn.textContent = "Donner cette partie à la classe";
+          err.textContent = "Échec : " + (e.message || e);
+        }
+      });
+    }
+
     charger();
   };
 })();

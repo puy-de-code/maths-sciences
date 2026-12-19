@@ -38,6 +38,15 @@ modifiable seulement par les comptes de `cours_acces`.
 d'abord, avec la date limite ; après la date limite, la mission est marquée « en retard ».
 Sans réseau, « Mes missions » montre toutes les missions du catalogue.
 
+### Partie d'un cours privé
+
+Dans le pilotage, « Donner une partie d'un cours privé » : choisir un cours (table `cours_pages`), cocher
+des pages, garder ou retirer les réponses (les encadrés « À retenir » restent complets), choisir la classe
+et les dates. La copie est rangée dans `cours_extraits` (clé `extrait-N`), jamais lisible directement avec
+la clé publique : `missions/cours.html?cle=extrait-N` l'obtient par la fonction `extrait_pour_apprenti(cle, code)`,
+qui ne la renvoie que si l'extrait est ouvert (planning actif, date d'ouverture passée) pour la classe du code.
+Retirer la dernière classe d'un extrait supprime l'extrait.
+
 ## Ce que voit le professeur
 
 `cours/missions.html` (bouton « 📊 Résultats des missions » dans la partie Cours, même mot de passe) :

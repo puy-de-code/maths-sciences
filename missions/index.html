@@ -62,13 +62,13 @@
   /* Missions du catalogue (toutes rubriques), dans l'ordre du catalogue */
   const toutes = window.activitesSite();
   const missions = toutes.filter((a) => a.type === "mission");
-  const TYPE = { mission: "Mission", quiz: "Quiz", simulation: "Simulation", document: "Document" };
+  const TYPE = { cours: "Cours", mission: "Mission", quiz: "Quiz", simulation: "Simulation", document: "Document" };
 
   /* Planning du professeur (table missions_planning, lisible sans compte, sans aucun nom) */
   const SUPABASE_URL = "https://ggyuqlrqveuohkmuugcs.supabase.co";
   const SUPABASE_CLE = "sb_publishable_mT_-VQujFonVn-MOQneApw_8GscK7Of";
   async function planning(groupe) {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/missions_planning?select=mission,ouverture,limite,active&active=is.true&groupe=eq." + encodeURIComponent(groupe), { headers: { apikey: SUPABASE_CLE } });
+    const r = await fetch(SUPABASE_URL + "/rest/v1/missions_planning?select=mission,titre,ouverture,limite,active&active=is.true&groupe=eq." + encodeURIComponent(groupe), { headers: { apikey: SUPABASE_CLE } });
     if (!r.ok) throw new Error("planning " + r.status);
     return r.json();
   }
@@ -84,7 +84,10 @@
     try { plan = await planning(code.split("-")[0]); } catch (e) { plan = null; }
     const auj = aujourdhui(), slugDe = (e) => e.cle;
     const visibles = plan === null ? missions.map((e) => ({ e, p: null }))
-      : toutes.map((e) => ({ e, p: plan.find((x) => x.mission === slugDe(e)) })).filter((x) => x.p && (!x.p.ouverture || x.p.ouverture <= auj));
+      : toutes.concat(plan.filter((x) => /^extrait-\d+$/.test(x.mission)).map((x) => ({
+          cle: x.mission, type: "cours", titre: x.titre || "Partie du cours", icone: "📘",
+          desc: "Partie de ton cours, à lire et à travailler", url: "missions/cours.html?cle=" + x.mission })))
+        .map((e) => ({ e, p: plan.find((x) => x.mission === slugDe(e)) })).filter((x) => x.p && (!x.p.ouverture || x.p.ouverture <= auj));
     let faites = []; try { faites = JSON.parse(lire(CLE_FAITES) || "[]"); } catch (e) {}
     const slug = slugDe;
     /* Les plus urgentes d'abord : date limite la plus proche */
