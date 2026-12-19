@@ -27,7 +27,7 @@ affiche le nom à côté du code quand la liste est sur cet ordinateur.
 
 ## Pilotage
 
-`cours/pilotage.html` (bouton « 🎛️ Pilotage des missions ») : le professeur donne une activité du site
+`cours/pilotage.html` (bouton « 🎛️ Pilotage des missions ») : le professeur coche une ou plusieurs activités du site
 (mission, mais aussi quiz, simulation ou document du catalogue : colonne `mission` = nom du fichier sans
 `.html`) à un groupe ; seules les missions renvoient des résultats. Il ouvre ainsi une activité pour un
 groupe (début du code, ex. `BTS1P2`) avec une date d'ouverture et une date limite, la ferme ou la rouvre,
@@ -40,9 +40,9 @@ Sans réseau, « Mes missions » montre toutes les missions du catalogue.
 
 ### Partie d'un cours privé
 
-Dans le pilotage, « Donner une partie d'un cours privé » : choisir un cours (table `cours_pages`), cocher
-des pages, garder ou retirer les réponses (les encadrés « À retenir » restent complets), choisir la classe
-et les dates. La copie est rangée dans `cours_extraits` (clé `extrait-N`), jamais lisible directement avec
+Dans le même formulaire du pilotage (tout est donné en une fois, mêmes dates), « ➕ Ajouter une partie d'un cours privé » : choisir un cours (table `cours_pages`), cocher
+des pages, garder ou retirer les réponses (les encadrés « À retenir » restent complets). Une partie déjà
+créée peut ensuite être cochée comme les autres activités, pour une autre classe. La copie est rangée dans `cours_extraits` (clé `extrait-N`), jamais lisible directement avec
 la clé publique : `missions/cours.html?cle=extrait-N` l'obtient par la fonction `extrait_pour_apprenti(cle, code)`,
 qui ne la renvoie que si l'extrait est ouvert (planning actif, date d'ouverture passée) pour la classe du code.
 Retirer la dernière classe d'un extrait supprime l'extrait.
