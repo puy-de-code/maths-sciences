@@ -13,7 +13,7 @@
   const dansJours = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return jour(d); };
   const dateFr = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) : "";
   const listes = () => { try { return JSON.parse(localStorage.getItem("maths-sciences.fiches") || "{}"); } catch (e) { return {}; } };
-  const TYPES = { mission: "Missions (résultats envoyés au professeur)", quiz: "Quiz", simulation: "Simulations", document: "Documents" };
+  const TYPES = { mission: "Missions (résultats envoyés au professeur)", quiz: "Quiz", simulation: "Simulations", document: "Documents", cours: "Parties de cours déjà créées" };
   const activites = () => window.activitesSite().map((a) => ({ ...a, slug: a.cle }));
 
   function etat(p) {
@@ -103,12 +103,8 @@
         .filter((m) => m.type === "mission" || m.lignes.length);
       zone.innerHTML = barre + `
         <section class="section">
-          <h2>Donner une activité à une classe</h2>
-          <form id="f-ouvrir" class="ajout-corps carte-f" novalidate>
-            <label>Activité<select name="mission">${Object.entries(TYPES).map(([t, lib]) => {
-              const els = cat.filter((m) => m.type === t);
-              return els.length ? `<optgroup label="${esc(lib)}">${els.map((m) => `<option value="${esc(m.slug)}">${esc(m.titre)} (${esc(m.niveau)})</option>`).join("")}</optgroup>` : "";
-            }).join("")}</select></label>
+          <h2>Donner des activités à une classe</h2>
+          <form id="f-donner" class="ajout-corps carte-f" novalidate>
             <label>Classe et période (début du code, ex. BTS1P2)
               <input name="groupe" list="groupes" placeholder="BTS1P2" autocapitalize="characters" required>
               <datalist id="groupes">${groupesConnus.map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>
@@ -116,28 +112,25 @@
               <label>Ouverture<input type="date" name="ouverture" value="${jour()}"></label>
               <label>Date limite<input type="date" name="limite" value="${dansJours(7)}"></label>
             </div>
-            <p class="aide">Seules les <b>missions</b> renvoient les résultats et permettent de savoir qui relancer ; un quiz, une simulation ou un document apparaît simplement dans la liste de l'apprenti. Les apprentis de cette classe verront l'activité dans « Mes missions » à partir de la date d'ouverture. Après la date limite, elle reste visible mais marquée « en retard ».</p>
-            <button type="submit" class="bouton">Donner à la classe</button>
-            <p class="erreur" role="alert"></p>
-          </form>
-        </section>
-        <section class="section">
-          <h2>Donner une partie d'un cours privé</h2>
-          <form id="f-extrait" class="ajout-corps carte-f" novalidate>
-            <label>Cours<select name="slug"><option value="">— choisir un cours —</option>${coursListe.map((c) => `<option value="${esc(c.slug)}">${esc(c.titre)} (${esc(c.niveau)})</option>`).join("")}</select></label>
-            <div id="ex-pages" class="ex-pages"></div>
-            <fieldset class="ex-rep"><legend>Réponses</legend>
-              <label class="case"><input type="radio" name="reponses" value="1" checked> Visibles : l'apprenti dévoile les réponses et se corrige seul</label>
-              <label class="case"><input type="radio" name="reponses" value="0"> Retirées : il répond sur les pointillés, la correction se fait en classe</label>
+            <fieldset class="pl-choix"><legend>Activités à donner : coche-en autant que tu veux</legend>
+              ${Object.entries(TYPES).map(([t, lib]) => {
+                const els = cat.filter((m) => m.type === t);
+                return els.length ? `<details ${t === "mission" ? "open" : ""}><summary>${esc(lib)} <small>(${els.length})</small></summary>
+                  ${els.map((m) => `<label class="case"><input type="checkbox" name="act" value="${esc(m.slug)}"> <span>${esc(m.titre)}${m.niveau ? ` <small>${esc(m.niveau)}</small>` : ""}${m.extrait ? ` <small>· pages ${esc(m.extrait.pages)} · ${m.extrait.reponses ? "réponses visibles" : "réponses retirées"}</small>` : ""}</span></label>`).join("")}</details>` : "";
+              }).join("")}
             </fieldset>
-            <label>Titre affiché aux apprentis<input name="titre" maxlength="200" placeholder="Dérivation — Activité 1 : la piste du chantier"></label>
-            <label>Classe et période (début du code, ex. BTS1P2)<input name="groupe" list="groupes" placeholder="BTS1P2" autocapitalize="characters"></label>
-            <div class="ajout-ligne2">
-              <label>Ouverture<input type="date" name="ouverture" value="${jour()}"></label>
-              <label>Date limite<input type="date" name="limite" value="${dansJours(7)}"></label>
-            </div>
-            <p class="aide">L'apprenti n'accède à cette partie que si elle est ouverte pour sa classe. Avec « réponses retirées », les corrections ne sont pas envoyées à son téléphone (les encadrés « À retenir » restent complets).</p>
-            <button type="submit" class="bouton">Donner cette partie à la classe</button>
+            <details class="pl-nouveau" id="ex-bloc"><summary>➕ Ajouter une partie d'un cours privé</summary>
+              <label>Cours<select name="slug"><option value="">— choisir un cours —</option>${coursListe.map((c) => `<option value="${esc(c.slug)}">${esc(c.titre)} (${esc(c.niveau)})</option>`).join("")}</select></label>
+              <div id="ex-pages" class="ex-pages"></div>
+              <fieldset class="ex-rep"><legend>Réponses</legend>
+                <label class="case"><input type="radio" name="reponses" value="1" checked> Visibles : l'apprenti dévoile les réponses et se corrige seul</label>
+                <label class="case"><input type="radio" name="reponses" value="0"> Retirées : il répond sur les pointillés, la correction se fait en classe</label>
+              </fieldset>
+              <label>Titre affiché aux apprentis<input name="titre" maxlength="200" placeholder="Dérivation — Activité 1 : la piste du chantier"></label>
+              <p class="aide">Avec « réponses retirées », les corrections ne sont pas envoyées au téléphone de l'apprenti (les encadrés « À retenir » restent complets).</p>
+            </details>
+            <p class="aide">Tout ce qui est coché est donné en une fois, avec les mêmes dates. Les apprentis de la classe le voient dans « Mes missions » à partir de la date d'ouverture ; après la date limite, c'est marqué « en retard ». Seules les <b>missions</b> renvoient les résultats et permettent de savoir qui relancer.</p>
+            <button type="submit" class="bouton">Donner à la classe</button>
             <p class="erreur" role="alert"></p>
           </form>
         </section>
@@ -148,20 +141,7 @@
         </section>`).join("")}`;
 
       document.getElementById("deco").onclick = deconnexion;
-      const f = document.getElementById("f-ouvrir");
-      f.addEventListener("submit", async (ev) => {
-        ev.preventDefault();
-        const err = f.querySelector(".erreur"), btn = f.querySelector("button");
-        const groupe = f.groupe.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (!groupe || groupe.length > 8) { err.textContent = "Indique la classe et la période comme au début des codes (ex. BTS1P2)."; return; }
-        if (f.ouverture.value && f.limite.value && f.limite.value < f.ouverture.value) { err.textContent = "La date limite est avant la date d'ouverture."; return; }
-        btn.disabled = true;
-        const { error } = await sb.from("missions_planning").upsert({ mission: f.mission.value, groupe, ouverture: f.ouverture.value || null, limite: f.limite.value || null, active: true }, { onConflict: "mission,groupe" });
-        btn.disabled = false;
-        if (error) { err.textContent = "Échec : " + error.message; return; }
-        charger();
-      });
-      brancherExtrait(groupesConnus);
+      brancherDonner();
       zone.querySelectorAll(".pl-dates input").forEach((i) => i.addEventListener("change", async () => {
         const { error } = await sb.from("missions_planning").update({ [i.dataset.champ]: i.value || null }).eq("id", Number(i.dataset.id));
         if (error) { alert("Date non enregistrée : " + error.message); }
@@ -192,9 +172,9 @@
         try { await navigator.clipboard.writeText(noms.join("\n")); b.textContent = "✓ Copiée"; } catch (e) { b.textContent = "Copie impossible"; }
       });
     }
-    /* ---------- Partie d'un cours privé ---------- */
-    function brancherExtrait() {
-      const f = document.getElementById("f-extrait"), zp = document.getElementById("ex-pages");
+    /* ---------- Donner : activités cochées + éventuellement une nouvelle partie de cours ---------- */
+    function brancherDonner() {
+      const f = document.getElementById("f-donner"), zp = document.getElementById("ex-pages");
       let doc = null, coursChoisi = null;
       const libelle = (sec, k) => {
         const t = [...sec.querySelectorAll("h2.partie, .act .ti, .ex > span:first-child, .ex .ti")].map((x) => x.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -206,6 +186,7 @@
         if (!f.titre.dataset.manuel) f.titre.value = coursChoisi ? coursChoisi.titre.replace(/ — cours interactif.*$/, "") + (act.length ? " — " + act.join(", ").replace(/\s*\|\s*/g, " : ") : "") : "";
       };
       f.titre.addEventListener("input", () => { f.titre.dataset.manuel = "1"; });
+      f.addEventListener("change", () => { f.querySelector(".erreur").textContent = ""; });
       f.slug.addEventListener("change", async () => {
         doc = null; coursChoisi = coursListe.find((c) => c.slug === f.slug.value) || null; zp.innerHTML = "";
         if (!coursChoisi) return;
@@ -225,36 +206,47 @@
         ev.preventDefault();
         const err = f.querySelector(".erreur"), btn = f.querySelector("button[type=submit]");
         err.textContent = "";
-        const ks = [...zp.querySelectorAll("input:checked")].map((i) => Number(i.dataset.k));
         const groupe = f.groupe.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (!doc) { err.textContent = "Choisis un cours."; return; }
-        if (!ks.length) { err.textContent = "Coche au moins une page."; return; }
-        if (!groupe || groupe.length > 8) { err.textContent = "Indique la classe et la période (ex. BTS1P2)."; return; }
-        if (!f.titre.value.trim()) { err.textContent = "Donne un titre."; return; }
-        const reponses = f.reponses.value === "1";
-        /* Copie du cours : seulement les pages cochées ; réponses retirées si demandé (sauf « À retenir ») */
-        const d = new DOMParser().parseFromString("<!DOCTYPE html>" + doc.documentElement.outerHTML, "text/html");
-        d.querySelectorAll("section.page").forEach((sec, k) => { if (!ks.includes(k)) sec.remove(); });
-        if (!reponses) d.querySelectorAll(".rep").forEach((r) => {
-          if (r.closest(".retenir")) return;
-          r.querySelectorAll(".ans").forEach((a) => a.remove());
-          r.removeAttribute("data-draw");
-        });
-        if (!reponses) { /* plus de bouton « Réponse » là où la réponse a été retirée */
-          const st = d.createElement("style"); st.textContent = ".rep:not(.retenir .rep)>.rbtn{display:none!important}"; d.head.appendChild(st);
-        }
-        const html = "<!DOCTYPE html>\n" + d.documentElement.outerHTML;
+        if (!groupe || groupe.length > 8) { err.textContent = "Indique la classe et la période comme au début des codes (ex. BTS1P2)."; return; }
+        if (f.ouverture.value && f.limite.value && f.limite.value < f.ouverture.value) { err.textContent = "La date limite est avant la date d'ouverture."; return; }
+        const choisies = [...f.querySelectorAll("input[name=act]:checked")].map((i) => i.value);
+        const ks = [...zp.querySelectorAll("input:checked")].map((i) => Number(i.dataset.k));
+        const avecCours = !!coursChoisi;
+        if (avecCours && !doc) { err.textContent = "Le cours est encore en lecture, réessaie dans un instant."; return; }
+        if (avecCours && !ks.length) { err.textContent = "Coche au moins une page du cours (ou remets « choisir un cours »)."; return; }
+        if (avecCours && !f.titre.value.trim()) { err.textContent = "Donne un titre à la partie de cours."; return; }
+        if (!choisies.length && !avecCours) { err.textContent = "Coche au moins une activité."; return; }
+        const dates = { groupe, ouverture: f.ouverture.value || null, limite: f.limite.value || null, active: true };
+        const titreDe = (slug) => { const x = extraits.find((e) => e.cle === slug); return x ? x.titre : null; };
+        const lignes = choisies.map((m) => ({ mission: m, titre: titreDe(m), ...dates }));
         btn.disabled = true; btn.textContent = "Enregistrement…";
         try {
-          const c = await sb.rpc("cours_extrait_nouvelle_cle"); if (c.error) throw c.error;
-          const cle = c.data, titre = f.titre.value.trim();
-          const e1 = await sb.from("cours_extraits").insert({ cle, slug_cours: coursChoisi.slug, titre, pages: ks.map((k) => k + 1).join(", "), reponses, html });
-          if (e1.error) throw e1.error;
-          const e2 = await sb.from("missions_planning").insert({ mission: cle, groupe, titre, ouverture: f.ouverture.value || null, limite: f.limite.value || null, active: true });
+          if (avecCours) {
+            const reponses = f.reponses.value === "1";
+            /* Copie du cours : seulement les pages cochées ; réponses retirées si demandé (sauf « À retenir ») */
+            const d = new DOMParser().parseFromString("<!DOCTYPE html>" + doc.documentElement.outerHTML, "text/html");
+            d.querySelectorAll("section.page").forEach((sec, k) => { if (!ks.includes(k)) sec.remove(); });
+            if (!reponses) {
+              d.querySelectorAll(".rep").forEach((r) => {
+                if (r.closest(".retenir")) return;
+                r.querySelectorAll(".ans").forEach((a) => a.remove());
+                r.removeAttribute("data-draw");
+              });
+              /* plus de bouton « Réponse » là où la réponse a été retirée */
+              const st = d.createElement("style"); st.textContent = ".rep:not(.retenir .rep)>.rbtn{display:none!important}"; d.head.appendChild(st);
+            }
+            const html = "<!DOCTYPE html>\n" + d.documentElement.outerHTML;
+            const c = await sb.rpc("cours_extrait_nouvelle_cle"); if (c.error) throw c.error;
+            const cle = c.data, titre = f.titre.value.trim();
+            const e1 = await sb.from("cours_extraits").insert({ cle, slug_cours: coursChoisi.slug, titre, pages: ks.map((k) => k + 1).join(", "), reponses, html });
+            if (e1.error) throw e1.error;
+            lignes.push({ mission: cle, titre, ...dates });
+          }
+          const e2 = await sb.from("missions_planning").upsert(lignes, { onConflict: "mission,groupe" });
           if (e2.error) throw e2.error;
           charger();
         } catch (e) {
-          btn.disabled = false; btn.textContent = "Donner cette partie à la classe";
+          btn.disabled = false; btn.textContent = "Donner à la classe";
           err.textContent = "Échec : " + (e.message || e);
         }
       });
