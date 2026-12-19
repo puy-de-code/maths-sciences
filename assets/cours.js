@@ -50,6 +50,12 @@
     });
   }
 
+  /* Page réservée sans base de données (ex. fiches apprentis) : demande seulement la connexion */
+  window.coursProtege = async function (zone, suite) {
+    if (!(await sessionActive())) return connexion(zone, () => window.coursProtege(zone, suite));
+    suite(deconnexion);
+  };
+
   async function deconnexion() {
     await sb.auth.signOut();
     location.href = "index.html";
@@ -67,6 +73,7 @@
       <div class="barre-compte">
         <span>🔓 Connecté</span>
         <a class="bouton discret" href="missions.html">📊 Résultats des missions</a>
+        <a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
       </div>`;
     if (error) {
@@ -278,6 +285,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
       <div class="barre-compte">
         <span>🔓 Connecté</span>
         <button type="button" class="bouton discret" id="actualiser">↻ Actualiser</button>
+        <a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
       </div>`;
     if (error) { zone.innerHTML = barre + `<div class="vide">Impossible de lire les résultats (${esc(error.message)}).</div>`; brancher(); return; }
@@ -287,6 +295,9 @@ document.querySelectorAll(".page.q").forEach(function(q){
     const classeDe = (code) => code.split("-")[0];
     const etatF = { mission: new URLSearchParams(location.search).get("mission") || missions[0], classe: "", derniers: true };
     if (!missions.includes(etatF.mission)) etatF.mission = missions[0];
+    /* Noms : seulement ceux des fiches enregistrées sur cet ordinateur (jamais en ligne) */
+    const NOMS = {};
+    try { Object.values(JSON.parse(localStorage.getItem("maths-sciences.fiches") || "{}")).forEach((g) => (g.eleves || []).forEach((e) => { NOMS[e.code] = e.nom; })); } catch (e) {}
     const RESS = { "facile": "😀 facile", "hesite": "🤔 hésité", "pas-compris": "😕 pas compris" };
     const libQ = (d) => d.t || d.q.replace(/-/g, " ");
     /* Titre d'une mission : celui du catalogue (fichier ../missions/<slug>.html), sinon son identifiant */
@@ -294,7 +305,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
       const e = Object.values(window.CATALOGUE || {}).flatMap((r) => r.elements || []).find((x) => String(x.fichier).endsWith("missions/" + slug + ".html"));
       return e ? e.titre : slug;
     };
-    const duree = (sec) => sec == null ? "" : sec < 60 ? sec + " s" : Math.round(sec / 60) + " min";
+    const duree = (sec) => sec == null ? "" : sec < 60 ? sec + " s" : Math.floor(sec / 60) + " min" + (sec % 60 && sec < 600 ? " " + String(sec % 60).padStart(2, "0") : "");
     const date = (d) => new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
     zone.innerHTML = barre + `
@@ -326,7 +337,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
       const moy = lignes.length ? lignes.reduce((t, r) => t + r.score / r.total, 0) / lignes.length : 0;
       /* Questions qui bloquent : part des apprentis qui ne l'ont pas réussie */
       const qs = {};
-      lignes.forEach((r) => (r.detail || []).forEach((d) => { const q = qs[d.q] || (qs[d.q] = { n: 0, ko: 0, ind: 0, t: libQ(d) }); q.n++; if (!d.ok) q.ko++; if (d.i) q.ind++; }));
+      lignes.forEach((r) => (r.detail || []).forEach((d) => { const q = qs[d.q] || (qs[d.q] = { n: 0, ko: 0, ind: 0, h: 0, s: 0, t: libQ(d) }); q.n++; q.s += d.s || 0; if (d.h) q.h++; if (!d.ok) q.ko++; if (d.i) q.ind++; }));
       const blocages = Object.entries(qs).map(([id, q]) => ({ id, ...q }));
       const ress = lignes.reduce((t, r) => { if (r.ressenti) t[r.ressenti] = (t[r.ressenti] || 0) + 1; return t; }, {});
       document.getElementById("vue").innerHTML = `
@@ -339,18 +350,18 @@ document.querySelectorAll(".page.q").forEach(function(q){
         <div class="blocages">${blocages.map((q) => `
           <div class="blocage"><span>${esc(q.t)}</span>
             <span class="jauge" title="${q.n - q.ko} réussite(s) sur ${q.n}"><i style="width:${Math.round(((q.n - q.ko) / q.n) * 100)}%"></i></span>
-            <small>${q.n - q.ko}/${q.n} réussi · ${q.ind} indice${q.ind > 1 ? "s" : ""}</small></div>`).join("")}
+            <small>${q.n - q.ko}/${q.n} réussi · ${q.ind} indice${q.ind > 1 ? "s" : ""}${q.s ? " · " + duree(Math.round(q.s / q.n)) + " en moy." : ""}${q.h ? " · " + q.h + " ⏱" : ""}</small></div>`).join("")}
         </div>
         <h3 class="sous-titre exo">Apprenti par apprenti</h3>
         <div class="tableau-defile"><table class="resultats">
           <thead><tr><th>Code</th><th>Envoyé</th><th>Score</th><th title="Questions réussies du premier coup">1er coup</th><th>Indices</th><th title="Nouveaux essais avec d'autres nombres">Essais +</th><th>Ressenti</th><th>Durée</th><th>Questions</th><th></th></tr></thead>
           <tbody>${lignes.map((r) => `
             <tr>
-              <td><b>${esc(r.code)}</b></td><td>${date(r.envoye_le)}</td>
+              <td><b>${esc(r.code)}</b>${NOMS[r.code] ? `<br><small>${esc(NOMS[r.code])}</small>` : ""}</td><td>${date(r.envoye_le)}</td>
               <td class="${r.score / r.total >= 0.75 ? "bien" : r.score / r.total < 0.5 ? "mal" : ""}"><b>${r.score}/${r.total}</b></td>
               <td>${r.premier_coup}</td><td>${r.indices}</td><td>${r.essais_sup}</td>
-              <td>${esc(RESS[r.ressenti] || "")}</td><td>${duree(r.duree_s)}</td>
-              <td class="pastilles">${(r.detail || []).map((d) => `<span class="${d.ok ? "ok" : "ko"}" title="${esc(libQ(d))} : ${d.ok ? "réussie" : "ratée"}, ${d.e} essai(s)${d.i ? ", indice" : ""}">${d.ok ? "✓" : "✗"}</span>`).join("")}</td>
+              <td>${esc(RESS[r.ressenti] || "")}</td><td${r.duree_s != null && r.duree_s < 25 * r.total ? ` class="rapide" title="Très rapide pour ${r.total} questions : à vérifier en classe"` : ""}>${duree(r.duree_s)}${r.duree_s != null && r.duree_s < 25 * r.total ? " ⚠" : ""}</td>
+              <td class="pastilles">${(r.detail || []).map((d) => `<span class="${d.ok ? "ok" : "ko"}" title="${esc(libQ(d))} : ${d.ok ? "réussie" : "ratée"}, ${d.e} essai(s)${d.i ? ", indice" : ""}${d.h ? ", temps écoulé" : ""}${d.s != null ? ", " + duree(d.s) : ""}">${d.ok ? "✓" : d.h ? "⏱" : "✗"}</span>`).join("")}</td>
               <td><button type="button" class="suppr" data-id="${r.id}" title="Supprimer cette ligne (par exemple un essai de test)">🗑</button></td>
             </tr>${r.justification ? `<tr class="justif"><td colspan="10">✍️ ${esc(r.justification)}</td></tr>` : ""}`).join("")}
           </tbody></table></div>`;

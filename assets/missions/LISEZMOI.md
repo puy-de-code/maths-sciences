@@ -5,19 +5,32 @@ sur téléphone ou sur ordinateur. Chaque mission suit une ou deux activités d'
 
 ## Ce que voit l'apprenti
 
-1. Il ouvre le lien de la mission (aucun compte) et tape son **code apprenti** : classe, tiret, numéro
-   (ex. `BTS1-07`). Le code est mémorisé sur l'appareil.
-2. Il répond aux questions : correction immédiate, **un indice** par question, et en cas d'erreur un
+1. Il flashe le QR code de sa **fiche apprenti** : la page `missions/index.html?code=…` mémorise son
+   code sur l'appareil et liste les missions (« à faire » / « envoyée »). Sur ordinateur, il va sur
+   `missions/` et tape son code. Le code est ensuite pré-rempli dans chaque mission.
+2. Il répond aux questions : chrono sur certaines questions seulement (`chrono: 90`, en secondes, sur
+   une étape ; à zéro, la question compte comme ratée et il peut faire un nouvel essai), correction immédiate, **un indice** par question, et en cas d'erreur un
    **nouvel essai avec d'autres nombres** (ou « Passer »).
 3. Il écrit une courte **justification**, puis la compare à une réponse modèle.
 4. Il choisit son **ressenti** (facile, j'ai hésité, pas compris) et appuie sur **Envoyer à mon professeur**.
    Sans réseau, l'envoi est gardé sur l'appareil et repart à la prochaine ouverture d'une mission.
+
+## Fiches apprentis
+
+`cours/fiches.html` (bouton « 🪪 Fiches apprentis », même mot de passe) : le professeur colle son listing,
+choisit la classe et la période (ex. `BTS1` et `P2`) et obtient un code par apprenti (ex. `BTS1P2-07KX` :
+classe + période, numéro, deux lettres au hasard pour qu'on ne devine pas le code d'un camarade), puis
+imprime 4 fiches par page A4 avec le QR code. Nouvelle période = nouveaux codes.
+**Les noms ne sont jamais en ligne** : ils restent dans le navigateur de l'ordinateur du professeur
+(localStorage, clé `maths-sciences.fiches`), avec export et import CSV. Le tableau des résultats
+affiche le nom à côté du code quand la liste est sur cet ordinateur.
 
 ## Ce que voit le professeur
 
 `cours/missions.html` (bouton « 📊 Résultats des missions » dans la partie Cours, même mot de passe) :
 nombre d'apprentis, réussite moyenne, ressentis, réussite question par question, puis une ligne par
 apprenti (score, questions réussies du premier coup, indices, essais, durée, justification).
+Une durée très courte (moins de 25 s par question) est signalée par ⚠ ; une question perdue au chrono par ⏱.
 Un filtre par classe utilise la partie du code avant le tiret. La corbeille supprime une ligne de test.
 
 ## Fichiers
@@ -26,6 +39,9 @@ Un filtre par classe utilise la partie du code avant le tiret. La corbeille supp
 |---|---|
 | `assets/missions/outils.js` | tirages au hasard (`R`), nombres à la française (`nb`), polynômes (`poly`), écriture math (`f`) |
 | `assets/missions/mission.js` | moteur : code, questions, indices, nouvel essai, justification, bilan, envoi |
+| `missions/index.html` | accueil apprenti : code (venant du QR), liste des missions |
+| `cours/fiches.html`, `assets/fiches.js`, `assets/fiches.css` | fiches nominatives avec QR code |
+| `assets/vendor/qrcode.js` | générateur de QR code (Kazuhiko Arase, licence MIT) |
 | `assets/missions/mission.css` | mise en page (téléphone et ordinateur, mode sombre) |
 | `missions/<slug>.html` | une mission : `window.MISSION` (voir `missions/derivation-1.html`) |
 

@@ -11,6 +11,7 @@
   const SUPABASE_CLE = "sb_publishable_mT_-VQujFonVn-MOQneApw_8GscK7Of";
   const CLE_CODE = "maths-sciences.mission.code";
   const CLE_ATTENTE = "maths-sciences.mission.attente";
+  const CLE_FAITES = "maths-sciences.missions.faites";
   const M = window.MISSION;
   const zone = document.getElementById("mission");
   const barre = document.getElementById("progression");
@@ -28,9 +29,11 @@
 
   /* ---------- État ---------- */
   const etat = {
-    code: "", debut: 0, i: 0, ctx: {}, resultats: M.etapes.map((e) => ({ id: e.id, ok: false, essais: 0, indices: 0 })),
-    justification: "", ressenti: null
+    code: "", debut: 0, i: 0, ctx: {}, resultats: M.etapes.map((e) => ({ id: e.id, ok: false, essais: 0, indices: 0, horsTemps: 0, temps: 0 })),
+    justification: "", ressenti: null, minuteur: null
   };
+  const arreterMinuteur = () => { if (etat.minuteur) { clearInterval(etat.minuteur); etat.minuteur = null; } };
+  const mmss = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
   const nbEtapes = M.etapes.length + 3; /* code + étapes + justification + bilan */
   const avancer = (n) => { barre.style.width = Math.round((n / nbEtapes) * 100) + "%"; window.scrollTo({ top: 0, behavior: "smooth" }); };
   const contexte = (nom, neuf) => {
@@ -38,6 +41,10 @@
     if (neuf || !etat.ctx[nom]) etat.ctx[nom] = M.contextes[nom](R);
     return etat.ctx[nom];
   };
+
+  /* Code apporté par le QR code de la fiche (?code=BTS1P2-07KX) : mémorisé sur l'appareil */
+  const codeUrl = (new URLSearchParams(location.search).get("code") || "").trim().toUpperCase();
+  if (/^[A-Z0-9]{1,8}-[A-Z0-9]{1,6}$/.test(codeUrl)) ecrire(CLE_CODE, codeUrl);
 
   /* ---------- Écran 1 : le code ---------- */
   function ecranCode() {
@@ -70,6 +77,7 @@
     res.essais++;
     avancer(etat.i + 1);
     let indiceVu = false, fini = false, choix = null;
+    const t0 = Date.now(), chrono = q.chrono || def.chrono || 0;
     const champs = q.champs ? `<div class="champs">${q.champs.map((c, k) =>
       `${c.avant || ""}<input data-k="${k}" inputmode="decimal" autocomplete="off" aria-label="${esc(c.label || "Réponse")}">${c.apres || ""}`).join("")}</div>` : "";
     const options = q.choix ? `<div class="options">${q.choix.options.map((o, k) =>
@@ -78,6 +86,7 @@
       <div class="partie">${esc(def.partie)} · question ${etat.i + 1} sur ${M.etapes.length}${res.essais > 1 ? " · nouvel essai" : ""}</div>
       ${q.contexte ? `<div class="contexte">${q.contexte}</div>` : ""}
       <p class="enonce">${q.enonce}</p>
+      ${chrono ? `<div class="chrono" id="chrono" role="timer"><span>⏱</span><b id="chrono-t">${mmss(chrono)}</b><span class="chrono-barre"><i id="chrono-b"></i></span></div>` : ""}
       <form id="f-q" novalidate>${champs}${options}
         <p class="erreur" id="err-q" role="alert"></p>
         <div id="retour"></div>
@@ -119,12 +128,24 @@
           if (k === q.choix.bonne) x.classList.add("bon"); else if (k === choix) x.classList.add("faux");
         });
       }
-      err.textContent = ""; fini = true;
+      err.textContent = "";
+      conclure(juste, false);
+    });
+    /* Fin de la question : juste, faux, ou temps écoulé */
+    function conclure(juste, tropTard) {
+      fini = true; arreterMinuteur();
+      res.temps += Math.round((Date.now() - t0) / 1000);
       if (juste) res.ok = true;
+      if (tropTard) {
+        res.horsTemps++;
+        entrees.forEach((x) => { x.readOnly = true; });
+        f.querySelectorAll(".option").forEach((x, k) => { x.disabled = true; if (k === q.choix.bonne) x.classList.add("bon"); });
+        const bi2 = document.getElementById("b-indice"); if (bi2) bi2.disabled = true;
+      }
       const attendu = q.champs ? `<br>Réponse attendue : <b>${q.solution}</b>` : "";
       retour.innerHTML = juste
         ? `<div class="encart bon">✓ Juste !<br>${q.correction}</div>`
-        : `<div class="encart faux">✗ Pas tout à fait.${attendu}<br>${q.correction}</div>`;
+        : `<div class="encart faux">${tropTard ? "⏱ Temps écoulé ! Cette question est un automatisme : avec de l'entraînement, elle se fait en moins de " + Math.floor(chrono / 60) + " min" + (chrono % 60 ? " " + String(chrono % 60).padStart(2, "0") : "") + "." : "✗ Pas tout à fait."}${attendu}<br>${q.correction}</div>`;
       const dernier = etat.i === M.etapes.length - 1;
       actions.innerHTML = juste
         ? `<button type="button" class="btn orange" id="b-suite">${dernier ? "Dernière étape →" : "Question suivante →"}</button>`
@@ -134,9 +155,22 @@
       const be = document.getElementById("b-essai");
       if (be) be.onclick = () => ecranEtape(true);
       actions.querySelector(".orange").focus({ preventScroll: true });
-    });
+    }
+    /* Chrono (seulement sur les questions qui en ont un) */
+    if (chrono) {
+      const lt = document.getElementById("chrono-t"), lb = document.getElementById("chrono-b"), boite = document.getElementById("chrono");
+      arreterMinuteur();
+      etat.minuteur = setInterval(() => {
+        const reste = Math.max(0, chrono - Math.floor((Date.now() - t0) / 1000));
+        lt.textContent = mmss(reste);
+        lb.style.width = (100 * reste / chrono) + "%";
+        boite.classList.toggle("urgent", reste <= 15);
+        if (reste === 0 && !fini) conclure(false, true);
+      }, 250);
+    }
   }
   function suivant() {
+    arreterMinuteur();
     etat.i++;
     if (etat.i < M.etapes.length) ecranEtape(false); else ecranJustification();
   }
@@ -182,7 +216,7 @@
         </div>
         <p class="erreur" id="err-b" role="alert"></p>
         <div class="boutons" style="justify-content:center"><button type="button" class="btn orange" id="b-envoyer">📨 Envoyer à mon professeur</button></div>
-        <div class="recap">${M.etapes.map((e, k) => `<div><span class="${r[k].ok ? "ok" : "ko"}">${r[k].ok ? "✓" : "✗"}</span> ${esc(e.titre)}${r[k].essais > 1 ? ` · ${r[k].essais} essais` : ""}${r[k].indices ? " · indice" : ""}</div>`).join("")}</div>
+        <div class="recap">${M.etapes.map((e, k) => `<div><span class="${r[k].ok ? "ok" : "ko"}">${r[k].ok ? "✓" : "✗"}</span> ${esc(e.titre)}${r[k].essais > 1 ? ` · ${r[k].essais} essais` : ""}${r[k].indices ? " · indice" : ""}${r[k].horsTemps ? " · temps écoulé" : ""}</div>`).join("")}</div>
       </div>`;
     zone.querySelectorAll(".ressenti .option").forEach((b) => b.addEventListener("click", () => {
       etat.ressenti = b.dataset.v;
@@ -196,7 +230,7 @@
         indices, essais_sup: sup, ressenti: etat.ressenti,
         duree_s: Math.min(86400, Math.round((Date.now() - etat.debut) / 1000)),
         justification: etat.justification,
-        detail: r.map((x, k) => ({ q: x.id, t: M.etapes[k].titre, ok: x.ok, e: x.essais, i: x.indices }))
+        detail: r.map((x, k) => ({ q: x.id, t: M.etapes[k].titre, ok: x.ok, e: x.essais, i: x.indices, h: x.horsTemps, s: x.temps }))
       };
       await envoyer(ligne, document.getElementById("b-envoyer"));
     };
@@ -216,8 +250,9 @@
     try {
       await poster(ligne);
       ecrire(CLE_ATTENTE, null);
+      try { const faites = JSON.parse(lire(CLE_FAITES) || "[]"); if (!faites.includes(M.slug)) { faites.push(M.slug); ecrire(CLE_FAITES, JSON.stringify(faites)); } } catch (e) {}
       zone.querySelector(".boutons").outerHTML = `<p class="envoye">✓ C'est envoyé ! Ton professeur verra ton travail.</p>
-        <div class="boutons" style="justify-content:center"><a class="btn second" href="${esc(M.retour)}" style="text-decoration:none">Retour au site</a></div>`;
+        <div class="boutons" style="justify-content:center"><a class="btn second" href="index.html" style="text-decoration:none">Mes missions</a></div>`;
       zone.querySelectorAll(".ressenti .option").forEach((x) => { x.disabled = true; });
     } catch (e) {
       ecrire(CLE_ATTENTE, JSON.stringify(ligne));

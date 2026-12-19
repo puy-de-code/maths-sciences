@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes missions — Lycée professionnel</title>
+<link rel="stylesheet" href="../assets/missions/mission.css">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/android-chrome-192x192.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<style>
+  .moi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+  .moi b { font-size: 1.15rem; letter-spacing: .04em; color: var(--bleu-fonce); }
+  .lien { background: none; border: 0; color: var(--bleu); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+  .missions { display: flex; flex-direction: column; gap: 10px; }
+  a.mission { display: flex; gap: 12px; align-items: center; padding: 14px; border: 1.5px solid var(--bord); border-radius: 12px; color: inherit; text-decoration: none; }
+  a.mission:hover, a.mission:focus-visible { border-color: var(--orange); }
+  a.mission .ico { font-size: 1.6rem; }
+  a.mission h2 { font-size: 1.02rem; margin: 0 0 2px; }
+  a.mission p { margin: 0; font-size: .88rem; color: var(--discret); }
+  a.mission .etat { margin-left: auto; flex-shrink: 0; font-size: .8rem; font-weight: 700; border-radius: 99px; padding: 3px 10px; }
+  .etat.afaire { background: var(--orange); color: #fff; }
+  .etat.faite { background: var(--bon-bg); color: var(--bon); }
+  .niv { font-size: .78rem; font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="../index.html" class="retour">← Accueil du site</a>
+  <header>
+    <h1>Mes missions</h1>
+    <p>Travail à distance · 10 minutes par mission · téléphone ou ordinateur</p>
+  </header>
+  <main class="carte" id="zone"></main>
+</div>
+<script src="../assets/catalogue.js"></script>
+<script>
+/*
+  Accueil des missions. Le QR code de la fiche apprenti ouvre cette page avec ?code=… :
+  le code est mémorisé sur l'appareil et pré-rempli dans chaque mission. Aucun nom n'est en ligne.
+*/
+(function () {
+  const CLE_CODE = "maths-sciences.mission.code", CLE_FAITES = "maths-sciences.missions.faites";
+  const lire = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const ecrire = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const valide = (c) => /^[A-Z0-9]{1,8}-[A-Z0-9]{1,6}$/.test(c);
+  const zone = document.getElementById("zone");
+
+  const parUrl = (new URLSearchParams(location.search).get("code") || "").trim().toUpperCase();
+  if (valide(parUrl)) {
+    ecrire(CLE_CODE, parUrl);
+    history.replaceState(null, "", location.pathname); /* le code ne reste pas dans l'adresse affichée */
+  }
+
+  /* Missions du catalogue (toutes rubriques), dans l'ordre du catalogue */
+  const missions = Object.values(window.CATALOGUE).flatMap((r) => r.elements || []).filter((e) => e.type === "mission");
+
+  function afficher() {
+    const code = lire(CLE_CODE);
+    if (!code) return demanderCode("");
+    let faites = []; try { faites = JSON.parse(lire(CLE_FAITES) || "[]"); } catch (e) {}
+    const slug = (e) => String(e.fichier).replace(/^.*\//, "").replace(/\.html$/, "");
+    const niveaux = [...new Set(missions.map((e) => e.niveau))];
+    zone.innerHTML = `
+      <div class="moi"><span>Ton code : <b>${esc(code)}</b></span><button type="button" class="lien" id="changer">Ce n'est pas mon code</button></div>
+      ${missions.length ? niveaux.map((n) => `
+        <div class="niv">${esc(n)}</div>
+        <div class="missions">${missions.filter((e) => e.niveau === n).map((e) => {
+          const faite = faites.includes(slug(e));
+          return `<a class="mission" href="${esc(e.fichier.replace(/^\.\.\/missions\//, ""))}">
+            <span class="ico" aria-hidden="true">${e.icone || "🎯"}</span>
+            <span><h2>${esc(e.titre)}</h2><p>${esc(e.desc)}</p></span>
+            <span class="etat ${faite ? "faite" : "afaire"}">${faite ? "✓ envoyée" : "à faire"}</span></a>`;
+        }).join("")}</div>`).join("") : `<p class="enonce">Aucune mission pour le moment.</p>`}
+      <p class="aide">« Envoyée » est indiqué sur cet appareil seulement. Tu peux refaire une mission pour t'entraîner : ton professeur voit ton dernier envoi.</p>`;
+    document.getElementById("changer").onclick = () => demanderCode(code);
+  }
+
+  function demanderCode(actuel) {
+    zone.innerHTML = `
+      <form id="f" novalidate>
+        <label class="enonce" for="code"><b>Ton code apprenti</b> (il est sur ta fiche, sous le QR code)</label>
+        <div class="champs"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BTS1-07" style="width:10em" value="${esc(actuel)}"></div>
+        <p class="erreur" id="err" role="alert"></p>
+        <div class="boutons"><button class="btn orange" type="submit">Valider</button></div>
+      </form>`;
+    const f = document.getElementById("f");
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const c = f.code.value.trim().toUpperCase().replace(/\s+/g, "");
+      if (!valide(c)) { document.getElementById("err").textContent = "Ce code n'a pas la bonne forme. Recopie celui de ta fiche."; return; }
+      ecrire(CLE_CODE, c); afficher();
+    });
+  }
+  afficher();
+})();
+</script>
+</body>
+</html>

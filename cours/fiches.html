@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Fiches apprentis — Lycée professionnel</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/fiches.css">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body>
+<div class="page ecran">
+  <a href="index.html" class="back">← Cours</a>
+  <header class="entete">
+    <div class="logo" id="picto"></div>
+    <div>
+      <h1>Fiches apprentis</h1>
+      <p>Un code et un QR code par apprenti · les noms restent sur cet ordinateur</p>
+    </div>
+  </header>
+  <main id="content"><p class="chargement">Chargement…</p></main>
+</div>
+<div id="planche" class="planche"></div>
+<script src="../assets/catalogue.js"></script>
+<script src="../assets/site.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="../assets/cours.js"></script>
+<script src="../assets/vendor/qrcode.js"></script>
+<script src="../assets/fiches.js"></script>
+<script>
+  document.getElementById("picto").innerHTML = window.PICTO_COURS;
+  coursProtege(document.getElementById("content"), fichesApprentis);
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@
 </head>
 <body>
 <div class="wrap">
-  <a href="../maths/index.html#bts" class="retour">← Mathématiques</a>
+  <a href="index.html" class="retour">← Mes missions</a>
   <header>
     <h1 id="titre"></h1>
     <p id="sous-titre"></p>
@@ -35,10 +35,10 @@
     slug: "derivation-1",
     titre: "Mission 1 — Pente, nombre dérivé, tangente",
     sousTitre: "BTS · Dérivation · après les activités 0 et 1 du cours · 10 min",
-    retour: "../maths/index.html#bts",
+    retour: "index.html",
     consigne: "Cette mission reprend l'<b>Activité 0</b> (automatismes) et l'<b>Activité 1</b> (la piste du chantier) de ton cours sur la dérivation. " +
       "Elle se fait seul, en 10 minutes environ, sur téléphone ou sur ordinateur. Chaque réponse est corrigée tout de suite, " +
-      "et tu as droit à un indice par question. Si tu te trompes, tu recommences avec d'autres nombres. À la fin, tu envoies ton bilan à ton professeur.",
+      "et tu as droit à un indice par question. Les trois automatismes sont chronométrés (1 min 30 chacun). Si tu te trompes, tu recommences avec d'autres nombres. À la fin, tu envoies ton bilan à ton professeur.",
 
     /* La piste de carrière, commune aux questions 5 à 7 et à la justification */
     contextes: {
@@ -52,7 +52,7 @@
 
     etapes: [
       {
-        id: "coef-directeur", titre: "Coefficient directeur et équation d'une droite", partie: "Activité 0 · Automatismes",
+        id: "coef-directeur", chrono: 90, titre: "Coefficient directeur et équation d'une droite", partie: "Activité 0 · Automatismes",
         gen: (R) => {
           const m = R.signe() * R.ent(1, 5), p = R.signe() * R.ent(1, 9);
           const xa = R.ent(-2, 3), xb = xa + R.ent(2, 5), ya = m * xa + p, yb = m * xb + p;
@@ -67,7 +67,7 @@
         }
       },
       {
-        id: "pente-pourcent", titre: "Pente en % et coefficient directeur", partie: "Activité 0 · Automatismes",
+        id: "pente-pourcent", chrono: 90, titre: "Pente en % et coefficient directeur", partie: "Activité 0 · Automatismes",
         gen: (R) => {
           const pc = R.parmi([4, 5, 6, 8, 9, 10, 12, 15]), L = R.parmi([50, 200, 250, 300, 400]);
           const monte = pc * L / 100;
@@ -81,7 +81,7 @@
         }
       },
       {
-        id: "derivees-usuelles", titre: "Dérivées usuelles", partie: "Activité 0 · Automatismes",
+        id: "derivees-usuelles", chrono: 90, titre: "Dérivées usuelles", partie: "Activité 0 · Automatismes",
         gen: (R) => {
           const a = R.signe() * R.ent(2, 6), b = R.signe() * R.ent(1, 9), c = R.signe() * R.ent(1, 9);
           const d = poly([[2 * a, "x"], [b, ""]]);
