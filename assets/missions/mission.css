@@ -80,3 +80,8 @@ textarea:focus { outline: 2px solid var(--orange); border-color: var(--orange); 
 .recap .ko { color: var(--faux); font-weight: 700; }
 .envoye { font-size: 1.15rem; color: var(--bon); font-weight: 700; margin: 10px 0; }
 @media (max-width: 420px) { .btn { flex: 1 1 auto; } }
+.chrono { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; font-weight: 700; color: var(--bleu-fonce); font-variant-numeric: tabular-nums; }
+.chrono-barre { flex: 1; height: 6px; background: var(--bord); border-radius: 99px; overflow: hidden; }
+.chrono-barre i { display: block; height: 100%; width: 100%; background: var(--bleu); transition: width .25s linear; }
+.chrono.urgent { color: var(--faux); }
+.chrono.urgent .chrono-barre i { background: var(--faux); }

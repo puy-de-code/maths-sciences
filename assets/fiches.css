@@ -1,0 +1,45 @@
+/* Fiches apprentis : écran (gestion des listes) et impression (4 fiches par page A4) */
+.note-locale { background: #e8f4ec; color: #1e5a36; border: 1px solid #3c8c5a; border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; line-height: 1.45; margin-bottom: 18px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .note-locale { background: #16271d; color: #8fd3a8; } }
+.carte-f { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; }
+.carte-f label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.92rem; }
+.carte-f input, .carte-f textarea {
+  font: inherit; font-size: 16px; font-weight: 400; padding: 9px 11px; border: 1.5px solid var(--line);
+  border-radius: 8px; background: var(--bg); color: var(--ink); min-height: 44px;
+}
+.carte-f textarea { resize: vertical; }
+.carte-f .aide { margin: -6px 0 0; font-size: 0.82rem; color: var(--muted); }
+.ajout-ligne2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.outils { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 6px 0 14px; }
+.outils label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.9rem; }
+.outils select { font: inherit; font-size: 16px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-height: 44px; }
+.outils .fichier { display: inline-flex; flex-direction: row; align-items: center; cursor: pointer; }
+.outils .fichier input { display: none; }
+
+/* Une fiche (≈ A6) */
+.planche { display: grid; grid-template-columns: 1fr 1fr; gap: 0; max-width: 760px; margin: 0 auto 40px; padding: 0 16px; }
+.planche.apercu { grid-template-columns: minmax(0, 360px); justify-content: center; }
+.fiche {
+  box-sizing: border-box; height: 136mm; padding: 7mm 8mm; border: 1px dashed #9aa5b1;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  background: #fff; color: #1c2530; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  break-inside: avoid; page-break-inside: avoid;
+}
+.fiche-tete { font-size: 9pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #284678; border-bottom: 2px solid #f37825; padding-bottom: 2mm; width: 100%; }
+.fiche-nom { font-size: 15pt; font-weight: 800; margin-top: 4mm; }
+.fiche-classe { font-size: 10pt; color: #5c6773; }
+.fiche-qr { width: 42mm; height: 42mm; margin: 4mm 0 2mm; }
+.fiche-qr svg { width: 100%; height: 100%; display: block; }
+.fiche-code { font: 800 17pt/1.1 "Consolas", "Courier New", monospace; letter-spacing: .08em; color: #284678; }
+.fiche-url { margin-top: 2mm; font: 700 10pt/1.2 "Consolas", "Courier New", monospace; color: #1c2530; border: 1px solid #c9d2df; border-radius: 2mm; padding: 1.5mm 3mm; word-break: break-all; }
+.fiche-mode { box-sizing: border-box; width: 100%; text-align: left; font-size: 8.5pt; line-height: 1.4; margin: 3mm 0 0; padding: 0 0 0 5mm; }
+.fiche-mode .url { font-family: "Consolas", "Courier New", monospace; word-break: break-all; }
+.fiche-pied { margin-top: auto; font-size: 7.5pt; color: #5c6773; font-style: italic; }
+
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body { background: #fff; }
+  .ecran { display: none !important; }
+  .planche { display: grid !important; grid-template-columns: 1fr 1fr; max-width: none; margin: 0; padding: 0; }
+  .fiche { height: 138mm; }
+}
