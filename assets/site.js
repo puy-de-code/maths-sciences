@@ -31,6 +31,18 @@
     if (/tle|terminale/i.test(n)) return "tbp";
     return "bacpro";
   };
+  /* Toutes les activités publiques du site (missions, quiz, simulations, documents), pour le
+     pilotage et « Mes missions ». cle = nom du fichier sans .html (unique sur le site) ;
+     url = chemin depuis la racine du site. */
+  window.activitesSite = function () {
+    const norm = (u) => { const t = []; u.split("/").forEach((x) => { if (x === "..") t.pop(); else if (x && x !== ".") t.push(x); }); return t.join("/"); };
+    return Object.entries(window.CATALOGUE).filter(([, r]) => !r.protege).flatMap(([rub, r]) => (r.elements || []).map((e) => ({
+      cle: String(e.fichier).replace(/^.*\//, "").replace(/\.html$/, "").replace(/\./g, "-"),
+      type: e.type, titre: e.titre, desc: e.desc, niveau: e.niveau, icone: e.icone,
+      url: norm(rub + "/" + e.fichier), fiche: e.fiche ? norm(rub + "/" + e.fiche) : null
+    })));
+  };
+
   /* Exposés pour cours.js (rubrique Cours, chargée depuis Supabase) */
   window.SECTIONS_NIVEAU = SECTIONS;
   window.sectionDe = sectionDe;

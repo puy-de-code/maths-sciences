@@ -25,6 +25,7 @@
   .etat.enretard { background: var(--faux); color: #fff; }
   a.mission b { color: var(--bleu-fonce); font-size: .86rem; }
   a.mission b.retard { color: var(--faux); }
+  a.mission .typ { display: inline-block; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: var(--bleu); border-radius: 3px; padding: 1px 6px; margin-bottom: 2px; }
   .niv { font-size: .78rem; font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 6px; }
 </style>
 </head>
@@ -38,6 +39,7 @@
   <main class="carte" id="zone"></main>
 </div>
 <script src="../assets/catalogue.js"></script>
+<script src="../assets/site.js"></script>
 <script>
 /*
   Accueil des missions. Le QR code de la fiche apprenti ouvre cette page avec ?code=… :
@@ -58,7 +60,9 @@
   }
 
   /* Missions du catalogue (toutes rubriques), dans l'ordre du catalogue */
-  const missions = Object.values(window.CATALOGUE).flatMap((r) => r.elements || []).filter((e) => e.type === "mission");
+  const toutes = window.activitesSite();
+  const missions = toutes.filter((a) => a.type === "mission");
+  const TYPE = { mission: "Mission", quiz: "Quiz", simulation: "Simulation", document: "Document" };
 
   /* Planning du professeur (table missions_planning, lisible sans compte, sans aucun nom) */
   const SUPABASE_URL = "https://ggyuqlrqveuohkmuugcs.supabase.co";
@@ -78,9 +82,9 @@
     /* Missions ouvertes pour la classe de l'apprenti ; sans réseau, on montre tout le catalogue */
     let plan = null;
     try { plan = await planning(code.split("-")[0]); } catch (e) { plan = null; }
-    const auj = aujourdhui(), slugDe = (e) => String(e.fichier).replace(/^.*\//, "").replace(/\.html$/, "");
+    const auj = aujourdhui(), slugDe = (e) => e.cle;
     const visibles = plan === null ? missions.map((e) => ({ e, p: null }))
-      : missions.map((e) => ({ e, p: plan.find((x) => x.mission === slugDe(e)) })).filter((x) => x.p && (!x.p.ouverture || x.p.ouverture <= auj));
+      : toutes.map((e) => ({ e, p: plan.find((x) => x.mission === slugDe(e)) })).filter((x) => x.p && (!x.p.ouverture || x.p.ouverture <= auj));
     let faites = []; try { faites = JSON.parse(lire(CLE_FAITES) || "[]"); } catch (e) {}
     const slug = slugDe;
     /* Les plus urgentes d'abord : date limite la plus proche */
@@ -88,14 +92,15 @@
     zone.innerHTML = `
       <div class="moi"><span>Ton code : <b>${esc(code)}</b></span><button type="button" class="lien" id="changer">Ce n'est pas mon code</button></div>
       ${visibles.length ? `<div class="missions">${visibles.map(({ e, p }) => {
-          const faite = faites.includes(slug(e)), retard = p && p.limite && p.limite < auj;
-          const quand = p && p.limite ? (retard ? `⏰ Date limite dépassée (${dateFr(p.limite)})` : `À envoyer avant le ${dateFr(p.limite)} au soir`) : "";
-          return `<a class="mission" href="${esc(e.fichier.replace(/^\.\.\/missions\//, ""))}">
+          const faite = e.type === "mission" && faites.includes(slug(e)), retard = !faite && p && p.limite && p.limite < auj;
+          const quand = p && p.limite ? (retard ? `⏰ Date limite dépassée (${dateFr(p.limite)})` : `${e.type === "mission" ? "À envoyer" : "À faire"} avant le ${dateFr(p.limite)} au soir`) : "";
+          return `<a class="mission" href="../${esc(e.url)}">
             <span class="ico" aria-hidden="true">${e.icone || "🎯"}</span>
-            <span><h2>${esc(e.titre)}</h2><p>${quand ? `<b class="${retard && !faite ? "retard" : ""}">${esc(quand)}</b><br>` : ""}${esc(e.desc)}</p></span>
+            <span>${e.type !== "mission" ? `<small class="typ">${TYPE[e.type] || ""}</small>` : ""}<h2>${esc(e.titre)}</h2><p>${quand ? `<b class="${retard && !faite ? "retard" : ""}">${esc(quand)}</b><br>` : ""}${esc(e.desc)}</p></span>
             <span class="etat ${faite ? "faite" : retard ? "enretard" : "afaire"}">${faite ? "✓ envoyée" : retard ? "en retard" : "à faire"}</span></a>`;
+          /* (pour un quiz ou une simulation, « à faire » reste affiché : rien n'est envoyé au professeur) */
         }).join("")}</div>` : `<p class="enonce">Aucune mission ouverte pour ta classe en ce moment. Reviens quand ton professeur te le demande.</p>`}
-      <p class="aide">« Envoyée » est indiqué sur cet appareil seulement. Tu peux refaire une mission pour t'entraîner : ton professeur voit ton dernier envoi.</p>`;
+      <p class="aide">Les missions s'envoient à ton professeur. Les quiz et simulations sont à faire pour t'entraîner. « Envoyée » est indiqué sur cet appareil seulement. Tu peux refaire une mission pour t'entraîner : ton professeur voit ton dernier envoi.</p>`;
     document.getElementById("changer").onclick = () => demanderCode(code);
   }
 

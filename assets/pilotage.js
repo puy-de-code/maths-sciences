@@ -13,8 +13,8 @@
   const dansJours = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return jour(d); };
   const dateFr = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) : "";
   const listes = () => { try { return JSON.parse(localStorage.getItem("maths-sciences.fiches") || "{}"); } catch (e) { return {}; } };
-  const missionsCat = () => Object.values(window.CATALOGUE).flatMap((r) => r.elements || []).filter((e) => e.type === "mission")
-    .map((e) => ({ slug: String(e.fichier).replace(/^.*\//, "").replace(/\.html$/, ""), titre: e.titre, niveau: e.niveau }));
+  const TYPES = { mission: "Missions (résultats envoyés au professeur)", quiz: "Quiz", simulation: "Simulations", document: "Documents" };
+  const activites = () => window.activitesSite().map((a) => ({ ...a, slug: a.cle }));
 
   function etat(p) {
     const auj = jour();
@@ -38,7 +38,7 @@
     }
 
     function afficher(pl, rs) {
-      const cat = missionsCat(), L = listes();
+      const cat = activites(), L = listes();
       const groupesConnus = [...new Set([...Object.keys(L), ...(pl.data || []).map((p) => p.groupe)])].sort();
       const titre = (slug) => (cat.find((m) => m.slug === slug) || { titre: slug }).titre;
       const barre = `<div class="barre-compte"><span>🔓 Connecté</span>
@@ -52,7 +52,9 @@
       (rs.data || []).forEach((r) => { const k = r.mission + "|" + r.code; if (!fait[k]) fait[k] = r; });
 
       const carte = (p) => {
-        const e = etat(p), liste = L[p.groupe], eleves = liste ? liste.eleves : null;
+        const e = etat(p), liste = L[p.groupe];
+        const suivi = (cat.find((m) => m.slug === p.mission) || {}).type === "mission";
+        const eleves = liste && suivi ? liste.eleves : null;
         const envois = Object.values(fait).filter((r) => r.mission === p.mission && r.code.split("-")[0] === p.groupe);
         const codesFaits = new Set(envois.map((r) => r.code));
         const n = eleves ? eleves.length : null, nf = eleves ? eleves.filter((x) => codesFaits.has(x.code)).length : envois.length;
@@ -70,13 +72,13 @@
             <label>Date limite<input type="date" data-id="${p.id}" data-champ="limite" value="${esc(p.limite || "")}"></label>
           </div>
           <div class="pl-suivi">
-            ${n ? `<span class="jauge" title="${nf} sur ${n}"><i style="width:${pct}%"></i></span><b>${nf} / ${n}</b> ont envoyé la mission`
+            ${!suivi ? `<small>Pas de suivi : cette activité n'envoie pas de résultats (seules les missions le font).</small>` : n ? `<span class="jauge" title="${nf} sur ${n}"><i style="width:${pct}%"></i></span><b>${nf} / ${n}</b> ont envoyé la mission`
                 : `<b>${nf}</b> envoi${nf > 1 ? "s" : ""} <small>(importe la liste de fiches ${esc(p.groupe)} sur cet ordinateur pour voir qui manque)</small>`}
           </div>
           <div class="pl-actions">
             <button type="button" class="bouton discret" data-basculer="${p.id}">${p.active ? "🔒 Fermer" : "🔓 Rouvrir"}</button>
             ${eleves ? `<button type="button" class="bouton discret" data-deplier="${cle}">${ouverts.has(cle) ? "▴" : "▾"} Qui relancer (${aRelancer.length})</button>` : ""}
-            <a class="bouton discret" href="missions.html?mission=${encodeURIComponent(p.mission)}&classe=${encodeURIComponent(p.groupe)}">📊 Résultats</a>
+            ${suivi ? `<a class="bouton discret" href="missions.html?mission=${encodeURIComponent(p.mission)}&classe=${encodeURIComponent(p.groupe)}">📊 Résultats</a>` : `<a class="bouton discret" href="../${esc((cat.find((m) => m.slug === p.mission) || {}).url || "")}" target="_blank" rel="noopener">👁 Voir</a>`}
             <button type="button" class="suppr" data-suppr="${p.id}" title="Retirer cette classe du planning">🗑</button>
           </div>
           ${eleves && ouverts.has(cle) ? `<div class="pl-liste">
@@ -90,12 +92,17 @@
         </div>`;
       };
 
-      const parMission = cat.map((m) => ({ ...m, lignes: (pl.data || []).filter((p) => p.mission === m.slug) }));
+      /* Toutes les missions, puis les autres activités déjà données à au moins une classe */
+      const parMission = cat.map((m) => ({ ...m, lignes: (pl.data || []).filter((p) => p.mission === m.slug) }))
+        .filter((m) => m.type === "mission" || m.lignes.length);
       zone.innerHTML = barre + `
         <section class="section">
-          <h2>Ouvrir une mission pour une classe</h2>
+          <h2>Donner une activité à une classe</h2>
           <form id="f-ouvrir" class="ajout-corps carte-f" novalidate>
-            <label>Mission<select name="mission">${cat.map((m) => `<option value="${esc(m.slug)}">${esc(m.titre)} (${esc(m.niveau)})</option>`).join("")}</select></label>
+            <label>Activité<select name="mission">${Object.entries(TYPES).map(([t, lib]) => {
+              const els = cat.filter((m) => m.type === t);
+              return els.length ? `<optgroup label="${esc(lib)}">${els.map((m) => `<option value="${esc(m.slug)}">${esc(m.titre)} (${esc(m.niveau)})</option>`).join("")}</optgroup>` : "";
+            }).join("")}</select></label>
             <label>Classe et période (début du code, ex. BTS1P2)
               <input name="groupe" list="groupes" placeholder="BTS1P2" autocapitalize="characters" required>
               <datalist id="groupes">${groupesConnus.map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>
@@ -103,14 +110,14 @@
               <label>Ouverture<input type="date" name="ouverture" value="${jour()}"></label>
               <label>Date limite<input type="date" name="limite" value="${dansJours(7)}"></label>
             </div>
-            <p class="aide">Les apprentis de cette classe verront la mission dans « Mes missions » à partir de la date d'ouverture. Après la date limite, elle reste visible mais marquée « en retard ».</p>
-            <button type="submit" class="bouton">Ouvrir la mission</button>
+            <p class="aide">Seules les <b>missions</b> renvoient les résultats et permettent de savoir qui relancer ; un quiz, une simulation ou un document apparaît simplement dans la liste de l'apprenti. Les apprentis de cette classe verront l'activité dans « Mes missions » à partir de la date d'ouverture. Après la date limite, elle reste visible mais marquée « en retard ».</p>
+            <button type="submit" class="bouton">Donner à la classe</button>
             <p class="erreur" role="alert"></p>
           </form>
         </section>
         ${parMission.map((m) => `
         <section class="section">
-          <h2>${esc(m.titre)} <span class="compte">${m.lignes.length} classe${m.lignes.length > 1 ? "s" : ""}</span></h2>
+          <h2>${m.type !== "mission" ? `<span class="type type-${esc(m.type)}">${esc(m.type)}</span> ` : ""}${esc(m.titre)} <span class="compte">${m.lignes.length} classe${m.lignes.length > 1 ? "s" : ""}</span></h2>
           ${m.lignes.length ? `<div class="pl-grille">${m.lignes.map(carte).join("")}</div>` : `<div class="vide">Ouverte pour aucune classe : les apprentis ne la voient pas dans « Mes missions ».</div>`}
         </section>`).join("")}`;
 

@@ -27,7 +27,9 @@ affiche le nom à côté du code quand la liste est sur cet ordinateur.
 
 ## Pilotage
 
-`cours/pilotage.html` (bouton « 🎛️ Pilotage des missions ») : le professeur ouvre une mission pour un
+`cours/pilotage.html` (bouton « 🎛️ Pilotage des missions ») : le professeur donne une activité du site
+(mission, mais aussi quiz, simulation ou document du catalogue : colonne `mission` = nom du fichier sans
+`.html`) à un groupe ; seules les missions renvoient des résultats. Il ouvre ainsi une activité pour un
 groupe (début du code, ex. `BTS1P2`) avec une date d'ouverture et une date limite, la ferme ou la rouvre,
 et voit pour chaque classe qui a envoyé la mission et **qui relancer** (noms tirés de la liste des fiches
 gardée sur cet ordinateur). Table Supabase `public.missions_planning` : lisible par tous (aucun nom),
