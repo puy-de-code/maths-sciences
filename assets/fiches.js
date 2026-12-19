@@ -143,9 +143,10 @@
           <div class="fiche-classe">${esc(g.classe)}${g.periode ? " · période " + esc(g.periode) : ""}</div>
           <div class="fiche-qr">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: "QR code de " + e.code })}</div>
           <div class="fiche-code">${esc(e.code)}</div>
+          <div class="fiche-url">${esc(site.replace(/\/$/, ""))}</div>
           <ol class="fiche-mode">
             <li><b>Téléphone :</b> flashe le QR code avec l'appareil photo.</li>
-            <li><b>Ordinateur :</b> va sur <span class="url">${esc(site)}</span> et tape ton code.</li>
+            <li><b>Ordinateur :</b> tape l'adresse ci-dessus, puis ton code.</li>
           </ol>
           <div class="fiche-pied">Garde cette fiche jusqu'à la fin de la période. Ton code est personnel.</div>
         </div>`;
