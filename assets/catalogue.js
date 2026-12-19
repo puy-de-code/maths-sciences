@@ -4,7 +4,8 @@
   Pour ajouter un élément :
   1. Déposer le fichier (HTML ou PDF) dans le dossier de la rubrique : maths/, sciences/ ou simulations/.
   2. Ajouter une ligne dans la liste « elements » de la rubrique, avec :
-       type  : "cours", "quiz", "simulation" ou "document"
+       type  : "cours", "mission", "quiz", "simulation" ou "document"
+               (une mission est rangée dans missions/ : fichier "../missions/nom.html")
        titre : le titre affiché
        desc  : une courte description
        niveau: "1re Bac Pro", "Terminale Bac Pro", "BTS", "BTS 2e année"…
@@ -33,6 +34,7 @@ window.CATALOGUE = {
     elements: [
       { type: "quiz", titre: "Les suites arithmétiques", desc: "Raison, formule explicite u_n = u1 + (n-1)r, applications", niveau: "1re Bac Pro", icone: "📐", fichier: "quiz-suites-arithmetiques.html" },
       { type: "quiz", titre: "Suites arithmétiques : croissantes ou décroissantes", desc: "Signe de la raison r, sens de variation, cas concrets", niveau: "1re Bac Pro", icone: "📈", fichier: "quiz-suites-arithmetiques-sens.html" },
+      { type: "mission", titre: "Dérivation — mission 1 : pente, nombre dérivé, tangente", desc: "Travail à distance, 10 min, après les activités 0 et 1 du cours · résultats envoyés au professeur", niveau: "BTS", icone: "🎯", fichier: "../missions/derivation-1.html" },
       { type: "quiz", titre: "Équations différentielles d'ordre 1", desc: "Solution homogène, solution particulière, condition initiale", niveau: "BTS", icone: "🌡️", fichier: "quiz-edo-maintenance.html" },
       { type: "quiz", titre: "Fonctions du second degré", desc: "Sommet, racines, signe, solveur — pelleteuse, freinage, génératrice", niveau: "BTS", icone: "🚜", fichier: "quiz-second-degre-bts.html" },
       { type: "quiz", titre: "Fonction exponentielle", desc: "Usure d'une lame, décharge d'un condensateur, solveur", niveau: "BTS", icone: "⚙️", fichier: "quiz-exponentielle-bts.html" },

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mission 1 — Dérivation : pente, nombre dérivé, tangente</title>
+<link rel="stylesheet" href="../assets/missions/mission.css">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/android-chrome-192x192.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body>
+<div class="wrap">
+  <a href="../maths/index.html#bts" class="retour">← Mathématiques</a>
+  <header>
+    <h1 id="titre"></h1>
+    <p id="sous-titre"></p>
+  </header>
+  <div class="progression"><div id="progression"></div></div>
+  <main class="carte" id="mission" aria-live="polite"></main>
+</div>
+
+<script src="../assets/missions/outils.js"></script>
+<script>
+/*
+  Mission 1 de la série « Dérivation » (BTS) — à faire après l'Activité 0 (automatismes)
+  et l'Activité 1 (« La piste du chantier est-elle trop raide ? ») du cours interactif.
+  Les nombres changent à chaque essai.
+*/
+(function () {
+  const { nb, poly, f } = window.Mission;
+
+  window.MISSION = {
+    slug: "derivation-1",
+    titre: "Mission 1 — Pente, nombre dérivé, tangente",
+    sousTitre: "BTS · Dérivation · après les activités 0 et 1 du cours · 10 min",
+    retour: "../maths/index.html#bts",
+    consigne: "Cette mission reprend l'<b>Activité 0</b> (automatismes) et l'<b>Activité 1</b> (la piste du chantier) de ton cours sur la dérivation. " +
+      "Elle se fait seul, en 10 minutes environ, sur téléphone ou sur ordinateur. Chaque réponse est corrigée tout de suite, " +
+      "et tu as droit à un indice par question. Si tu te trompes, tu recommences avec d'autres nombres. À la fin, tu envoies ton bilan à ton professeur.",
+
+    /* La piste de carrière, commune aux questions 5 à 7 et à la justification */
+    contextes: {
+      piste: (R) => {
+        const c = R.parmi([0.001, 0.002, 0.003]);
+        const a = R.parmi([10, 20, 30]), b = a + R.parmi([10, 20]);
+        const x0 = R.parmi([20, 25, 30, 35, 40, 45]);
+        return { c, a, b, x0, d: 2 * c * x0 };
+      }
+    },
+
+    etapes: [
+      {
+        id: "coef-directeur", titre: "Coefficient directeur et équation d'une droite", partie: "Activité 0 · Automatismes",
+        gen: (R) => {
+          const m = R.signe() * R.ent(1, 5), p = R.signe() * R.ent(1, 9);
+          const xa = R.ent(-2, 3), xb = xa + R.ent(2, 5), ya = m * xa + p, yb = m * xb + p;
+          return {
+            enonce: `Une droite passe par les points ${f("A(" + nb(xa) + " ; " + nb(ya) + ")")} et ${f("B(" + nb(xb) + " ; " + nb(yb) + ")")}. Donne son équation réduite.`,
+            champs: [{ avant: f("y ="), attendu: m, apres: f("x +"), label: "coefficient directeur m" }, { attendu: p, label: "ordonnée à l'origine p" }],
+            solution: "y = " + poly([[m, "x"], [p, ""]]),
+            indice: `Coefficient directeur : ${f("m = (y<sub>B</sub> − y<sub>A</sub>) ÷ (x<sub>B</sub> − x<sub>A</sub>)")} (« montée ÷ avancée »). Puis remplace les coordonnées de A dans ${f("y = mx + p")} pour trouver p.`,
+            correction: `${f("m = (" + nb(yb) + " − " + (ya < 0 ? "(" + nb(ya) + ")" : nb(ya)) + ") ÷ (" + nb(xb) + " − " + (xa < 0 ? "(" + nb(xa) + ")" : nb(xa)) + ") = " + nb(yb - ya) + " ÷ " + nb(xb - xa) + " = " + nb(m))}. ` +
+              `Avec A : ${f(nb(ya) + " = " + nb(m) + " × " + (xa < 0 ? "(" + nb(xa) + ")" : nb(xa)) + " + p")}, donc ${f("p = " + nb(p))}.`
+          };
+        }
+      },
+      {
+        id: "pente-pourcent", titre: "Pente en % et coefficient directeur", partie: "Activité 0 · Automatismes",
+        gen: (R) => {
+          const pc = R.parmi([4, 5, 6, 8, 9, 10, 12, 15]), L = R.parmi([50, 200, 250, 300, 400]);
+          const monte = pc * L / 100;
+          return {
+            enonce: `Un panneau indique une pente de <b>${pc} %</b>. Quel est le coefficient directeur de la route ? De combien de mètres monte-t-on en avançant de ${L} m à l'horizontale ?`,
+            champs: [{ avant: "coefficient directeur :", attendu: pc / 100 }, { avant: "&nbsp; on monte de", attendu: monte, apres: "m" }],
+            solution: `${nb(pc / 100)} et ${nb(monte)} m`,
+            indice: `Une pente de ${pc} % signifie qu'on monte de ${pc} m pour 100 m à l'horizontale. Le coefficient directeur est la pente divisée par 100.`,
+            correction: `${f(pc + " ÷ 100 = " + nb(pc / 100))}. En avançant de ${L} m, on monte de ${f(nb(pc / 100) + " × " + L + " = " + nb(monte))} m.`
+          };
+        }
+      },
+      {
+        id: "derivees-usuelles", titre: "Dérivées usuelles", partie: "Activité 0 · Automatismes",
+        gen: (R) => {
+          const a = R.signe() * R.ent(2, 6), b = R.signe() * R.ent(1, 9), c = R.signe() * R.ent(1, 9);
+          const d = poly([[2 * a, "x"], [b, ""]]);
+          return {
+            enonce: `Soit ${f("f(x) = " + poly([[a, "x²"], [b, "x"], [c, ""]]))}. Complète la dérivée ${f("f′(x)")}.`,
+            champs: [{ avant: f("f′(x) ="), attendu: 2 * a, apres: f("x +"), label: "coefficient de x" }, { attendu: b, label: "nombre seul" }],
+            solution: "f′(x) = " + d,
+            indice: `Revois l'encadré « À retenir (automatismes) » : (x²)′ = 2x, (x)′ = 1, et une constante a pour dérivée 0. Un nombre négatif s'écrit avec le signe moins.`,
+            correction: f("f′(x) = " + nb(a) + " × 2x + " + (b < 0 ? "(" + nb(b) + ")" : nb(b)) + " = " + d)
+          };
+        }
+      },
+      {
+        id: "pente-moyenne", titre: "Pente moyenne (taux de variation)", partie: "Activité 1 · La piste du chantier", contexte: "piste",
+        gen: (R, k) => {
+          const fa = k.c * k.a * k.a, fb = k.c * k.b * k.b, t = (fb - fa) / (k.b - k.a);
+          return {
+            contexte: piste(k),
+            enonce: `Calcule la pente moyenne de la piste entre ${f("x = " + k.a)} et ${f("x = " + k.b)} (le taux de variation, sous forme décimale).`,
+            champs: [{ avant: "taux de variation =", attendu: t }],
+            solution: nb(t) + ", soit " + nb(t * 100) + " %",
+            indice: `Taux de variation entre a et b : ${f("(f(b) − f(a)) ÷ (b − a)")}. C'est la pente de la corde.`,
+            correction: `${f("f(" + k.a + ") = " + nb(fa))} et ${f("f(" + k.b + ") = " + nb(fb))}, donc ${f("(" + nb(fb) + " − " + nb(fa) + ") ÷ " + (k.b - k.a) + " = " + nb(t))}, soit une pente moyenne de ${nb(t * 100)} %.`
+          };
+        }
+      },
+      {
+        id: "nombre-derive", titre: "Nombre dérivé et pente en un point", partie: "Activité 1 · La piste du chantier", contexte: "piste",
+        gen: (R, k) => ({
+          contexte: piste(k),
+          enonce: `On admet que ${f("f′(x) = " + nb(2 * k.c) + "x")}. Calcule ${f("f′(" + k.x0 + ")")}, puis donne la pente de la piste en ce point.`,
+          champs: [{ avant: f("f′(" + k.x0 + ") ="), attendu: k.d }, { avant: "&nbsp; pente :", attendu: k.d * 100, apres: "%" }],
+          solution: `${nb(k.d)} et ${nb(k.d * 100)} %`,
+          indice: `Remplace x par ${k.x0}. Le nombre dérivé est le coefficient directeur de la tangente : multiplie par 100 pour avoir la pente en %.`,
+          correction: `${f("f′(" + k.x0 + ") = " + nb(2 * k.c) + " × " + k.x0 + " = " + nb(k.d))} : à ${k.x0} m, la piste a une pente de ${nb(k.d * 100)} %.`
+        })
+      },
+      {
+        id: "interpreter", titre: "Interpréter un nombre dérivé", partie: "Activité 1 · La piste du chantier", contexte: "piste",
+        gen: (R, k) => {
+          const pc = nb(k.d * 100), bonne = `la pente de la piste au point d'abscisse ${k.x0} m est de ${pc} %`;
+          const options = R.melange([bonne,
+            `l'altitude de la piste à ${k.x0} m est de ${nb(k.d)} m`,
+            `la pente moyenne de la piste entre 0 et ${k.x0} m est de ${pc} %`,
+            `la piste monte de ${pc} m entre 0 et ${k.x0} m`]);
+          return {
+            contexte: piste(k),
+            enonce: `On a trouvé ${f("f′(" + k.x0 + ") = " + nb(k.d))}. Cela signifie que :`,
+            choix: { options, bonne: options.indexOf(bonne) },
+            indice: "Revois l'encadré « À retenir » de l'activité 1 : f′(a) est le coefficient directeur de la tangente au point d'abscisse a. Ce n'est ni une altitude ni une moyenne.",
+            correction: `${f("f′(" + k.x0 + ")")} est le coefficient directeur de la tangente au point d'abscisse ${k.x0} : c'est la pente <i>en ce point</i>, soit ${pc} %. La pente moyenne, elle, se calcule avec un taux de variation.`
+          };
+        }
+      },
+      {
+        id: "tangente", titre: "Équation d'une tangente", partie: "Activité 1 · La piste du chantier",
+        gen: (R) => {
+          const b = R.signe() * R.ent(1, 6), c = R.signe() * R.ent(1, 9), x0 = R.ent(1, 3);
+          const m = 2 * x0 + b, y0 = x0 * x0 + b * x0 + c, p = y0 - m * x0;
+          return {
+            enonce: `Soit ${f("f(x) = " + poly([[1, "x²"], [b, "x"], [c, ""]]))}, donc ${f("f′(x) = " + poly([[2, "x"], [b, ""]]))}. Donne l'équation de la tangente à la courbe au point d'abscisse ${f(nb(x0))}.`,
+            champs: [{ avant: f("y ="), attendu: m, apres: f("x +"), label: "coefficient directeur" }, { attendu: p, label: "ordonnée à l'origine" }],
+            solution: "y = " + poly([[m, "x"], [p, ""]]),
+            indice: `Tangente au point d'abscisse a : ${f("y = f′(a)(x − a) + f(a)")}. Calcule d'abord ${f("f′(" + nb(x0) + ")")} et ${f("f(" + nb(x0) + ")")}.`,
+            correction: `${f("f′(" + nb(x0) + ") = " + nb(m))} et ${f("f(" + nb(x0) + ") = " + nb(y0))}, donc ${f("y = " + nb(m) + "(x − " + nb(x0) + ") + " + (y0 < 0 ? "(" + nb(y0) + ")" : nb(y0)))}, soit ${f("y = " + poly([[m, "x"], [p, ""]]))}.`
+          };
+        }
+      }
+    ],
+
+    justification: {
+      contexte: "piste",
+      gen: (k) => {
+        const ok = k.d <= 0.12, pc = nb(k.d * 100);
+        return {
+          contexte: piste(k),
+          enonce: `La notice du tombereau indique : <b>pente maximale en charge 12 %</b>. Tu as trouvé ${f("f′(" + k.x0 + ") = " + nb(k.d))}. ` +
+            `Rédige en une ou deux phrases une consigne pour le conducteur de travaux : le tombereau chargé peut-il passer à ${k.x0} m ? Justifie avec la pente et son unité.`,
+          modele: `À ${k.x0} m, la pente de la piste est ${f("f′(" + k.x0 + ") = " + nb(k.d))}, soit ${pc} %. ` +
+            (ok ? `C'est inférieur ou égal à 12 % : le tombereau chargé peut passer à cet endroit.`
+                : `C'est plus que les 12 % autorisés : le tombereau chargé ne doit pas passer à cet endroit tant que la piste n'a pas été adoucie.`),
+          rappel: "As-tu donné la pente en % avec son unité, comparé à 12 %, et conclu clairement pour le conducteur ?"
+        };
+      }
+    }
+  };
+
+  function piste(k) {
+    return `<b>La piste de la carrière.</b> Le profil d'une piste est donné par ${f("f(x) = " + nb(k.c) + "x²")} pour ${f("x ∈ [0 ; 60]")} ` +
+      `(${f("x")} : distance horizontale en m ; ${f("f(x)")} : altitude en m).`;
+  }
+})();
+</script>
+<script src="../assets/missions/mission.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+# Missions à distance
+
+Une mission est un travail court (environ 10 minutes) que l'apprenti fait seul, en entreprise ou chez lui,
+sur téléphone ou sur ordinateur. Chaque mission suit une ou deux activités d'un cours interactif.
+
+## Ce que voit l'apprenti
+
+1. Il ouvre le lien de la mission (aucun compte) et tape son **code apprenti** : classe, tiret, numéro
+   (ex. `BTS1-07`). Le code est mémorisé sur l'appareil.
+2. Il répond aux questions : correction immédiate, **un indice** par question, et en cas d'erreur un
+   **nouvel essai avec d'autres nombres** (ou « Passer »).
+3. Il écrit une courte **justification**, puis la compare à une réponse modèle.
+4. Il choisit son **ressenti** (facile, j'ai hésité, pas compris) et appuie sur **Envoyer à mon professeur**.
+   Sans réseau, l'envoi est gardé sur l'appareil et repart à la prochaine ouverture d'une mission.
+
+## Ce que voit le professeur
+
+`cours/missions.html` (bouton « 📊 Résultats des missions » dans la partie Cours, même mot de passe) :
+nombre d'apprentis, réussite moyenne, ressentis, réussite question par question, puis une ligne par
+apprenti (score, questions réussies du premier coup, indices, essais, durée, justification).
+Un filtre par classe utilise la partie du code avant le tiret. La corbeille supprime une ligne de test.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `assets/missions/outils.js` | tirages au hasard (`R`), nombres à la française (`nb`), polynômes (`poly`), écriture math (`f`) |
+| `assets/missions/mission.js` | moteur : code, questions, indices, nouvel essai, justification, bilan, envoi |
+| `assets/missions/mission.css` | mise en page (téléphone et ordinateur, mode sombre) |
+| `missions/<slug>.html` | une mission : `window.MISSION` (voir `missions/derivation-1.html`) |
+
+Base Supabase : table `public.missions_resultats`. Avec la clé publique, on peut seulement **ajouter**
+une ligne. Lecture et suppression sont réservées aux comptes de `cours_acces` (comme les cours).
+
+## Écrire une nouvelle mission
+
+Copier `missions/derivation-1.html`, changer `slug` (lettres minuscules, chiffres, tirets), `titre`,
+`consigne`, puis les `etapes`. Chaque étape a un `id`, un `titre`, une `partie` (l'activité du cours)
+et une fonction `gen(R, contexte)` qui tire de nouveaux nombres et renvoie :
+
+- `enonce` et, si besoin, `contexte` (encadré de la situation) ;
+- soit `champs` (cases à remplir, chacune avec `attendu`) et `solution`, soit `choix` (`options`, `bonne`) ;
+- `indice` (renvoyer à l'encadré « À retenir » du cours) et `correction`.
+
+Une situation commune à plusieurs questions se déclare dans `contextes` ; un nouvel essai en tire une nouvelle.
+Ajouter enfin une ligne `type: "mission"` dans `assets/catalogue.js` (fichier `../missions/<slug>.html`) :
+le titre du catalogue sert aussi dans le tableau des résultats.
+
+Les réponses étant calculées dans la page, un apprenti curieux peut les lire dans le code source :
+c'est un outil d'entraînement, pas une évaluation notée.

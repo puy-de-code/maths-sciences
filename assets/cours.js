@@ -66,6 +66,7 @@
     const barre = `
       <div class="barre-compte">
         <span>🔓 Connecté</span>
+        <a class="bouton discret" href="missions.html">📊 Résultats des missions</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
       </div>`;
     if (error) {
@@ -263,6 +264,110 @@ document.querySelectorAll(".page.q").forEach(function(q){
       window.coursListe();
     });
   }
+
+  /* ---------- Page cours/missions.html : résultats des missions à distance ----------
+     Table missions_resultats : les apprentis ajoutent une ligne à la fin d'une mission (clé publique,
+     ajout seul) ; seuls les comptes autorisés aux cours lisent et suppriment. */
+  window.missionsResultats = async function () {
+    const zone = document.getElementById("content");
+    const s = await sessionActive();
+    if (!s) return connexion(zone, window.missionsResultats);
+    zone.innerHTML = `<p class="chargement">Chargement des résultats…</p>`;
+    const { data, error } = await sb.from("missions_resultats").select("*").order("envoye_le", { ascending: false }).limit(2000);
+    const barre = `
+      <div class="barre-compte">
+        <span>🔓 Connecté</span>
+        <button type="button" class="bouton discret" id="actualiser">↻ Actualiser</button>
+        <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
+      </div>`;
+    if (error) { zone.innerHTML = barre + `<div class="vide">Impossible de lire les résultats (${esc(error.message)}).</div>`; brancher(); return; }
+    if (!data.length) { zone.innerHTML = barre + `<div class="vide">Aucun résultat pour le moment.<br>Les résultats apparaissent ici dès qu'un apprenti appuie sur « Envoyer à mon professeur ».</div>`; brancher(); return; }
+
+    const missions = [...new Set(data.map((r) => r.mission))];
+    const classeDe = (code) => code.split("-")[0];
+    const etatF = { mission: new URLSearchParams(location.search).get("mission") || missions[0], classe: "", derniers: true };
+    if (!missions.includes(etatF.mission)) etatF.mission = missions[0];
+    const RESS = { "facile": "😀 facile", "hesite": "🤔 hésité", "pas-compris": "😕 pas compris" };
+    const libQ = (d) => d.t || d.q.replace(/-/g, " ");
+    /* Titre d'une mission : celui du catalogue (fichier ../missions/<slug>.html), sinon son identifiant */
+    const titreM = (slug) => {
+      const e = Object.values(window.CATALOGUE || {}).flatMap((r) => r.elements || []).find((x) => String(x.fichier).endsWith("missions/" + slug + ".html"));
+      return e ? e.titre : slug;
+    };
+    const duree = (sec) => sec == null ? "" : sec < 60 ? sec + " s" : Math.round(sec / 60) + " min";
+    const date = (d) => new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+    zone.innerHTML = barre + `
+      <div class="filtres">
+        <label>Mission <select id="f-mission">${missions.map((m) => `<option value="${esc(m)}">${esc(titreM(m))}</option>`).join("")}</select></label>
+        <label>Classe <select id="f-classe"></select></label>
+        <label class="case"><input type="checkbox" id="f-derniers" checked> Dernier envoi de chaque apprenti seulement</label>
+      </div>
+      <div id="vue"></div>`;
+    brancher();
+    const selM = document.getElementById("f-mission"), selC = document.getElementById("f-classe"), chk = document.getElementById("f-derniers");
+    selM.value = etatF.mission;
+    const majClasses = () => {
+      const cl = [...new Set(data.filter((r) => r.mission === etatF.mission).map((r) => classeDe(r.code)))].sort();
+      if (!cl.includes(etatF.classe)) etatF.classe = "";
+      selC.innerHTML = `<option value="">Toutes</option>` + cl.map((c) => `<option>${esc(c)}</option>`).join("");
+      selC.value = etatF.classe;
+    };
+    selM.onchange = () => { etatF.mission = selM.value; majClasses(); afficher(); };
+    selC.onchange = () => { etatF.classe = selC.value; afficher(); };
+    chk.onchange = () => { etatF.derniers = chk.checked; afficher(); };
+    majClasses(); afficher();
+
+    function afficher() {
+      let lignes = data.filter((r) => r.mission === etatF.mission && (!etatF.classe || classeDe(r.code) === etatF.classe));
+      const nbEnvois = lignes.length;
+      if (etatF.derniers) { const vu = new Set(); lignes = lignes.filter((r) => !vu.has(r.code) && vu.add(r.code)); }
+      lignes.sort((a, b) => a.code.localeCompare(b.code, "fr", { numeric: true }) || b.envoye_le.localeCompare(a.envoye_le));
+      const moy = lignes.length ? lignes.reduce((t, r) => t + r.score / r.total, 0) / lignes.length : 0;
+      /* Questions qui bloquent : part des apprentis qui ne l'ont pas réussie */
+      const qs = {};
+      lignes.forEach((r) => (r.detail || []).forEach((d) => { const q = qs[d.q] || (qs[d.q] = { n: 0, ko: 0, ind: 0, t: libQ(d) }); q.n++; if (!d.ok) q.ko++; if (d.i) q.ind++; }));
+      const blocages = Object.entries(qs).map(([id, q]) => ({ id, ...q }));
+      const ress = lignes.reduce((t, r) => { if (r.ressenti) t[r.ressenti] = (t[r.ressenti] || 0) + 1; return t; }, {});
+      document.getElementById("vue").innerHTML = `
+        <div class="synthese">
+          <div><b>${lignes.length}</b> apprenti${lignes.length > 1 ? "s" : ""}<small>${nbEnvois} envoi${nbEnvois > 1 ? "s" : ""}</small></div>
+          <div><b>${Math.round(moy * 100)} %</b> de réussite<small>moyenne</small></div>
+          <div><b>${ress["pas-compris"] || 0}</b> « pas compris »<small>${ress["hesite"] || 0} hésité · ${ress["facile"] || 0} facile</small></div>
+        </div>
+        <h3 class="sous-titre exo">Question par question</h3>
+        <div class="blocages">${blocages.map((q) => `
+          <div class="blocage"><span>${esc(q.t)}</span>
+            <span class="jauge" title="${q.n - q.ko} réussite(s) sur ${q.n}"><i style="width:${Math.round(((q.n - q.ko) / q.n) * 100)}%"></i></span>
+            <small>${q.n - q.ko}/${q.n} réussi · ${q.ind} indice${q.ind > 1 ? "s" : ""}</small></div>`).join("")}
+        </div>
+        <h3 class="sous-titre exo">Apprenti par apprenti</h3>
+        <div class="tableau-defile"><table class="resultats">
+          <thead><tr><th>Code</th><th>Envoyé</th><th>Score</th><th title="Questions réussies du premier coup">1er coup</th><th>Indices</th><th title="Nouveaux essais avec d'autres nombres">Essais +</th><th>Ressenti</th><th>Durée</th><th>Questions</th><th></th></tr></thead>
+          <tbody>${lignes.map((r) => `
+            <tr>
+              <td><b>${esc(r.code)}</b></td><td>${date(r.envoye_le)}</td>
+              <td class="${r.score / r.total >= 0.75 ? "bien" : r.score / r.total < 0.5 ? "mal" : ""}"><b>${r.score}/${r.total}</b></td>
+              <td>${r.premier_coup}</td><td>${r.indices}</td><td>${r.essais_sup}</td>
+              <td>${esc(RESS[r.ressenti] || "")}</td><td>${duree(r.duree_s)}</td>
+              <td class="pastilles">${(r.detail || []).map((d) => `<span class="${d.ok ? "ok" : "ko"}" title="${esc(libQ(d))} : ${d.ok ? "réussie" : "ratée"}, ${d.e} essai(s)${d.i ? ", indice" : ""}">${d.ok ? "✓" : "✗"}</span>`).join("")}</td>
+              <td><button type="button" class="suppr" data-id="${r.id}" title="Supprimer cette ligne (par exemple un essai de test)">🗑</button></td>
+            </tr>${r.justification ? `<tr class="justif"><td colspan="10">✍️ ${esc(r.justification)}</td></tr>` : ""}`).join("")}
+          </tbody></table></div>`;
+      document.querySelectorAll(".resultats .suppr").forEach((b) => b.onclick = async () => {
+        if (!confirm("Supprimer définitivement cette ligne de résultats ?")) return;
+        b.disabled = true;
+        const { error } = await sb.from("missions_resultats").delete().eq("id", Number(b.dataset.id));
+        if (error) { b.disabled = false; alert("Suppression impossible : " + error.message); return; }
+        const i = data.findIndex((r) => r.id === Number(b.dataset.id)); if (i >= 0) data.splice(i, 1);
+        afficher();
+      });
+    }
+    function brancher() {
+      document.getElementById("deco").onclick = deconnexion;
+      const a = document.getElementById("actualiser"); if (a) a.onclick = window.missionsResultats;
+    }
+  };
 
   /* ---------- Page cours/voir.html : affichage d'un cours ---------- */
   window.coursVoir = async function () {
