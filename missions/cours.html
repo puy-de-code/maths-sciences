@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cours — Mes missions</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/missions/mission.css">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<style>
+  body.plein { padding: 0; overflow: hidden; }
+  .bandeau { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: var(--carte); border-bottom: 2px solid var(--orange); min-height: 48px; }
+  .bandeau a { color: var(--bleu); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .bandeau #titre { flex: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bandeau small { color: var(--discret); white-space: nowrap; }
+  iframe { display: block; width: 100%; height: calc(100dvh - 50px); border: 0; background: #fff; }
+  .msg { max-width: 560px; margin: 30px auto; }
+</style>
+</head>
+<body class="plein">
+<div class="bandeau"><a href="index.html">← Mes missions</a><span id="titre">Chargement…</span><small id="limite"></small></div>
+<main id="zone"></main>
+<script>
+/*
+  Partie d'un cours privé donnée à une classe (table cours_extraits). Le contenu n'est renvoyé par la
+  fonction extrait_pour_apprenti que si l'extrait est ouvert pour la classe du code de l'apprenti.
+*/
+(async function () {
+  const SUPABASE_URL = "https://ggyuqlrqveuohkmuugcs.supabase.co";
+  const SUPABASE_CLE = "sb_publishable_mT_-VQujFonVn-MOQneApw_8GscK7Of";
+  const q = new URLSearchParams(location.search), cle = q.get("cle") || "";
+  let code = (q.get("code") || "").toUpperCase();
+  try { if (!code) code = localStorage.getItem("maths-sciences.mission.code") || ""; } catch (e) {}
+  const zone = document.getElementById("zone"), titre = document.getElementById("titre");
+  const message = (t) => { document.body.classList.remove("plein"); titre.textContent = ""; zone.innerHTML = `<div class="carte msg"><p class="enonce">${t}</p><div class="boutons"><a class="btn" href="index.html" style="text-decoration:none">Mes missions</a></div></div>`; };
+  if (!code) return message("Ouvre d'abord « Mes missions » avec le QR code de ta fiche, ou tape ton code.");
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/extrait_pour_apprenti", {
+      method: "POST", headers: { apikey: SUPABASE_CLE, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_cle: cle, p_code: code })
+    });
+    if (!r.ok) throw new Error(r.status);
+    const lignes = await r.json();
+    if (!lignes.length) return message("Cette partie du cours n'est pas (ou plus) ouverte pour ta classe.");
+    const x = lignes[0];
+    titre.textContent = x.titre; document.title = x.titre;
+    if (x.limite) document.getElementById("limite").textContent = "avant le " + new Date(x.limite + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    const url = URL.createObjectURL(new Blob([x.html], { type: "text/html;charset=utf-8" }));
+    zone.innerHTML = `<iframe title="${x.titre.replace(/"/g, "&quot;")}" src="${url}" allow="fullscreen"></iframe>`;
+  } catch (e) {
+    message("Impossible de charger le cours (pas de réseau ?). Réessaie plus tard.");
+  }
+})();
+</script>
+</body>
+</html>

@@ -50,6 +50,9 @@
     });
   }
 
+  /* Client Supabase connecté, pour les autres pages réservées (pilotage des missions) */
+  window.coursClient = sb;
+
   /* Page réservée sans base de données (ex. fiches apprentis) : demande seulement la connexion */
   window.coursProtege = async function (zone, suite) {
     if (!(await sessionActive())) return connexion(zone, () => window.coursProtege(zone, suite));
@@ -72,6 +75,7 @@
     const barre = `
       <div class="barre-compte">
         <span>🔓 Connecté</span>
+        <a class="bouton discret" href="pilotage.html">🎛️ Pilotage des missions</a>
         <a class="bouton discret" href="missions.html">📊 Résultats des missions</a>
         <a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
@@ -285,6 +289,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
       <div class="barre-compte">
         <span>🔓 Connecté</span>
         <button type="button" class="bouton discret" id="actualiser">↻ Actualiser</button>
+        <a class="bouton discret" href="pilotage.html">🎛️ Pilotage</a>
         <a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button>
       </div>`;
@@ -293,7 +298,7 @@ document.querySelectorAll(".page.q").forEach(function(q){
 
     const missions = [...new Set(data.map((r) => r.mission))];
     const classeDe = (code) => code.split("-")[0];
-    const etatF = { mission: new URLSearchParams(location.search).get("mission") || missions[0], classe: "", derniers: true };
+    const etatF = { mission: new URLSearchParams(location.search).get("mission") || missions[0], classe: (new URLSearchParams(location.search).get("classe") || "").toUpperCase(), derniers: true };
     if (!missions.includes(etatF.mission)) etatF.mission = missions[0];
     /* Noms : seulement ceux des fiches enregistrées sur cet ordinateur (jamais en ligne) */
     const NOMS = {};
