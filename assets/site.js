@@ -91,7 +91,19 @@
   /* Page d'accueil */
   window.afficherAccueil = function () {
     const zone = document.getElementById("content");
-    zone.innerHTML = RUBRIQUES.map((cle) => {
+    /* Accès apprentis : missions et activités données par le professeur (code apprenti) */
+    const missions = `
+        <a class="boite missions" href="missions/index.html">
+          <div class="boite-titre">Mes missions (apprentis)</div>
+          <div class="boite-corps">
+            <div class="logo emoji" aria-hidden="true">🎯</div>
+            <div>
+              <p>Le travail à faire à distance donné par ton professeur. Entre ton code apprenti (ou flashe le QR code de ta fiche).</p>
+              <div class="puces"><span class="puce o">Code apprenti</span><span class="puce">Téléphone ou ordinateur</span></div>
+            </div>
+          </div>
+        </a>`;
+    zone.innerHTML = missions + RUBRIQUES.map((cle) => {
       const r = window.CATALOGUE[cle];
       const visuel = r.logo ? `<img src="${r.logo}" alt="">` : (cle === "cours" ? PICTO_COURS : PICTO_SIMU);
       const puces = r.protege ? '<span class="puce v">🔒 Accès réservé</span>' : compter(r.elements);
