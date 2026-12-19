@@ -49,7 +49,7 @@
       const titre = (slug) => (cat.find((m) => m.slug === slug) || { titre: slug }).titre;
       const barre = `<div class="barre-compte"><span>🔓 Connecté</span>
         <a class="bouton discret" href="missions.html">📊 Résultats</a>
-        <a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
+        <a class="bouton discret" href="rapport.html">📈 Rapports</a><a class="bouton discret" href="fiches.html">🪪 Fiches apprentis</a>
         <button type="button" class="bouton discret" id="deco">Se déconnecter</button></div>`;
       if (pl.error) { zone.innerHTML = barre + `<div class="vide">Impossible de lire le planning (${esc(pl.error.message)}).</div>`; document.getElementById("deco").onclick = deconnexion; return; }
 
@@ -88,7 +88,7 @@
             <button type="button" class="suppr" data-suppr="${p.id}" title="Retirer cette classe du planning">🗑</button>
           </div>
           ${eleves && ouverts.has(cle) ? `<div class="pl-liste">
-            ${aRelancer.length ? `<p><b>À relancer :</b></p><ul>${aRelancer.map((x) => `<li>${esc(x.nom)} <small>${esc(x.code)}</small></li>`).join("")}</ul>
+            ${aRelancer.length ? `<p><b>À relancer :</b></p><ul>${aRelancer.map((x) => `<li><a href="rapport.html?code=${encodeURIComponent(x.code)}">${esc(x.nom)}</a> <small>${esc(x.code)}</small></li>`).join("")}</ul>
               <button type="button" class="bouton discret" data-copier="${cle}">📋 Copier la liste</button>` : `<p>✓ Tout le monde a envoyé la mission.</p>`}
             ${eleves.some((x) => codesFaits.has(x.code)) ? `<p><b>Ont envoyé :</b></p><ul>${eleves.filter((x) => codesFaits.has(x.code)).map((x) => {
               const r = envois.find((y) => y.code === x.code);
