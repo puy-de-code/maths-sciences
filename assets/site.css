@@ -285,3 +285,30 @@ body:not(.plein) .lecteur { max-width: 760px; margin: 0 auto; padding: 22px 16px
 .resultats .suppr:hover { opacity: 1; }
 .resultats td.rapide { color: #c45a12; font-weight: 700; }
 .resultats td small { color: var(--muted); font-weight: 400; }
+
+/* ---------- Pilotage des missions ---------- */
+.pl-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pl-carte { background: var(--surface); border: 1.5px solid var(--line); border-left: 5px solid #3c8c5a; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.pl-carte.programmee { border-left-color: var(--blue); }
+.pl-carte.terminee { border-left-color: var(--muted); }
+.pl-carte.fermee { border-left-color: #c62828; opacity: .85; }
+.pl-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pl-groupe { font: 800 1.15rem/1 "Consolas", "Courier New", monospace; color: var(--blue-text); }
+.pl-tete small { color: var(--muted); }
+.pl-etat { font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: #e8f4ec; color: #2f7a4c; }
+.programmee .pl-etat { background: var(--blue-soft); color: var(--blue-text); }
+.terminee .pl-etat { background: var(--line); color: var(--muted); }
+.fermee .pl-etat { background: #fdecea; color: #c62828; }
+.pl-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pl-dates label { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.pl-dates input { font: inherit; font-size: 15px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-height: 40px; }
+.pl-suivi { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .9rem; }
+.pl-suivi .jauge { flex: 1 1 100px; }
+.pl-suivi small { color: var(--muted); }
+.pl-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pl-actions a.bouton { text-decoration: none; display: inline-flex; align-items: center; }
+.pl-actions .suppr { margin-left: auto; background: none; border: 0; cursor: pointer; font-size: 1rem; opacity: .55; min-width: 36px; min-height: 36px; }
+.pl-liste { border-top: 1px dashed var(--line); padding-top: 8px; font-size: .9rem; }
+.pl-liste p { margin: 4px 0; }
+.pl-liste ul { margin: 0 0 6px; padding-left: 20px; }
+.pl-liste small { color: var(--muted); }

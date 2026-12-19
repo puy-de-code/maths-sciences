@@ -25,6 +25,17 @@ imprime 4 fiches par page A4 avec le QR code. Nouvelle période = nouveaux codes
 (localStorage, clé `maths-sciences.fiches`), avec export et import CSV. Le tableau des résultats
 affiche le nom à côté du code quand la liste est sur cet ordinateur.
 
+## Pilotage
+
+`cours/pilotage.html` (bouton « 🎛️ Pilotage des missions ») : le professeur ouvre une mission pour un
+groupe (début du code, ex. `BTS1P2`) avec une date d'ouverture et une date limite, la ferme ou la rouvre,
+et voit pour chaque classe qui a envoyé la mission et **qui relancer** (noms tirés de la liste des fiches
+gardée sur cet ordinateur). Table Supabase `public.missions_planning` : lisible par tous (aucun nom),
+modifiable seulement par les comptes de `cours_acces`.
+« Mes missions » n'affiche que les missions ouvertes pour le groupe de l'apprenti, la plus urgente
+d'abord, avec la date limite ; après la date limite, la mission est marquée « en retard ».
+Sans réseau, « Mes missions » montre toutes les missions du catalogue.
+
 ## Ce que voit le professeur
 
 `cours/missions.html` (bouton « 📊 Résultats des missions » dans la partie Cours, même mot de passe) :

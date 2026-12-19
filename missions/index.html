@@ -22,6 +22,9 @@
   a.mission .etat { margin-left: auto; flex-shrink: 0; font-size: .8rem; font-weight: 700; border-radius: 99px; padding: 3px 10px; }
   .etat.afaire { background: var(--orange); color: #fff; }
   .etat.faite { background: var(--bon-bg); color: var(--bon); }
+  .etat.enretard { background: var(--faux); color: #fff; }
+  a.mission b { color: var(--bleu-fonce); font-size: .86rem; }
+  a.mission b.retard { color: var(--faux); }
   .niv { font-size: .78rem; font-weight: 700; color: var(--discret); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 6px; }
 </style>
 </head>
@@ -57,23 +60,41 @@
   /* Missions du catalogue (toutes rubriques), dans l'ordre du catalogue */
   const missions = Object.values(window.CATALOGUE).flatMap((r) => r.elements || []).filter((e) => e.type === "mission");
 
-  function afficher() {
+  /* Planning du professeur (table missions_planning, lisible sans compte, sans aucun nom) */
+  const SUPABASE_URL = "https://ggyuqlrqveuohkmuugcs.supabase.co";
+  const SUPABASE_CLE = "sb_publishable_mT_-VQujFonVn-MOQneApw_8GscK7Of";
+  async function planning(groupe) {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/missions_planning?select=mission,ouverture,limite,active&active=is.true&groupe=eq." + encodeURIComponent(groupe), { headers: { apikey: SUPABASE_CLE } });
+    if (!r.ok) throw new Error("planning " + r.status);
+    return r.json();
+  }
+  const aujourdhui = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const dateFr = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+  async function afficher() {
     const code = lire(CLE_CODE);
     if (!code) return demanderCode("");
+    zone.innerHTML = `<p class="aide">Chargement de tes missions…</p>`;
+    /* Missions ouvertes pour la classe de l'apprenti ; sans réseau, on montre tout le catalogue */
+    let plan = null;
+    try { plan = await planning(code.split("-")[0]); } catch (e) { plan = null; }
+    const auj = aujourdhui(), slugDe = (e) => String(e.fichier).replace(/^.*\//, "").replace(/\.html$/, "");
+    const visibles = plan === null ? missions.map((e) => ({ e, p: null }))
+      : missions.map((e) => ({ e, p: plan.find((x) => x.mission === slugDe(e)) })).filter((x) => x.p && (!x.p.ouverture || x.p.ouverture <= auj));
     let faites = []; try { faites = JSON.parse(lire(CLE_FAITES) || "[]"); } catch (e) {}
-    const slug = (e) => String(e.fichier).replace(/^.*\//, "").replace(/\.html$/, "");
-    const niveaux = [...new Set(missions.map((e) => e.niveau))];
+    const slug = slugDe;
+    /* Les plus urgentes d'abord : date limite la plus proche */
+    visibles.sort((a, b) => ((a.p && a.p.limite) || "9999").localeCompare((b.p && b.p.limite) || "9999"));
     zone.innerHTML = `
       <div class="moi"><span>Ton code : <b>${esc(code)}</b></span><button type="button" class="lien" id="changer">Ce n'est pas mon code</button></div>
-      ${missions.length ? niveaux.map((n) => `
-        <div class="niv">${esc(n)}</div>
-        <div class="missions">${missions.filter((e) => e.niveau === n).map((e) => {
-          const faite = faites.includes(slug(e));
+      ${visibles.length ? `<div class="missions">${visibles.map(({ e, p }) => {
+          const faite = faites.includes(slug(e)), retard = p && p.limite && p.limite < auj;
+          const quand = p && p.limite ? (retard ? `⏰ Date limite dépassée (${dateFr(p.limite)})` : `À envoyer avant le ${dateFr(p.limite)} au soir`) : "";
           return `<a class="mission" href="${esc(e.fichier.replace(/^\.\.\/missions\//, ""))}">
             <span class="ico" aria-hidden="true">${e.icone || "🎯"}</span>
-            <span><h2>${esc(e.titre)}</h2><p>${esc(e.desc)}</p></span>
-            <span class="etat ${faite ? "faite" : "afaire"}">${faite ? "✓ envoyée" : "à faire"}</span></a>`;
-        }).join("")}</div>`).join("") : `<p class="enonce">Aucune mission pour le moment.</p>`}
+            <span><h2>${esc(e.titre)}</h2><p>${quand ? `<b class="${retard && !faite ? "retard" : ""}">${esc(quand)}</b><br>` : ""}${esc(e.desc)}</p></span>
+            <span class="etat ${faite ? "faite" : retard ? "enretard" : "afaire"}">${faite ? "✓ envoyée" : retard ? "en retard" : "à faire"}</span></a>`;
+        }).join("")}</div>` : `<p class="enonce">Aucune mission ouverte pour ta classe en ce moment. Reviens quand ton professeur te le demande.</p>`}
       <p class="aide">« Envoyée » est indiqué sur cet appareil seulement. Tu peux refaire une mission pour t'entraîner : ton professeur voit ton dernier envoi.</p>`;
     document.getElementById("changer").onclick = () => demanderCode(code);
   }

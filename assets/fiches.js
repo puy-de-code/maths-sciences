@@ -33,7 +33,7 @@
     function afficher() {
       const tout = lireTout(), groupes = Object.keys(tout).sort(), g = tout[groupeVu];
       zone.innerHTML = `
-        <div class="barre-compte"><span>🔓 Connecté</span><a class="bouton discret" href="missions.html">📊 Résultats des missions</a><button type="button" class="bouton discret" id="deco">Se déconnecter</button></div>
+        <div class="barre-compte"><span>🔓 Connecté</span><a class="bouton discret" href="pilotage.html">🎛️ Pilotage des missions</a><a class="bouton discret" href="missions.html">📊 Résultats des missions</a><button type="button" class="bouton discret" id="deco">Se déconnecter</button></div>
         <div class="note-locale">🔒 <b>Les noms restent sur cet ordinateur.</b> Ils sont enregistrés dans ce navigateur seulement, jamais sur Internet. En ligne, seul le code circule.
           Pense à <b>exporter</b> chaque liste (fichier CSV) pour la garder, ou pour l'utiliser sur un autre ordinateur.</div>
 
